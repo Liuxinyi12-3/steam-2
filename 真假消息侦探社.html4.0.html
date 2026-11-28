@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>真假消息侦探社 · 调查档案 CASE-001</title>
+<style>
+:root{
+  --blue:#4C6FFF; --blue-dark:#3355E0;
+  --purple:#8B5CF6; --purple-deep:#6D3FD6;
+  --ink:#26325A; --muted:#6E7A9C;
+  --line:#E3E9F8; --soft:#F3F6FF;
+  --bg1:#EAF1FF; --bg2:#F3ECFF;
+  --green:#20A87C; --orange:#E6A020; --red:#DD5F5F;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;min-height:100%;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  color:var(--ink); background:linear-gradient(140deg,var(--bg1) 0%,#F7F5FF 50%,var(--bg2) 100%);
+  padding:22px 14px 46px; min-height:100vh; -webkit-font-smoothing:antialiased;
+}
+body::before,body::after{content:"";position:fixed;border-radius:50%;z-index:-1;pointer-events:none;}
+body::before{width:280px;height:280px;background:rgba(139,92,246,.10);top:-80px;right:-70px;}
+body::after{width:240px;height:240px;background:rgba(76,111,255,.10);bottom:-70px;left:-70px;}
+.app{max-width:620px;margin:0 auto;background:rgba(255,255,255,.84);border:1px solid rgba(255,255,255,.95);
+  border-radius:24px;box-shadow:0 22px 60px rgba(70,90,180,.18);overflow:hidden;position:relative;}
+
+/* 顶栏 */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 20px 12px;
+  background:linear-gradient(120deg,rgba(76,111,255,.10),rgba(139,92,246,.10));border-bottom:1px solid var(--line);}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:17px;letter-spacing:.3px;}
+.score-pill{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);
+  border-radius:999px;padding:7px 13px;font-weight:800;font-size:15px;color:var(--purple-deep);
+  box-shadow:0 3px 10px rgba(109,63,214,.10);white-space:nowrap;}
+.score-pill.pop{animation:pillPop .45s ease;}
+@keyframes pillPop{0%{transform:scale(1)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
+.float-score{position:fixed;z-index:99;font-weight:900;font-size:18px;color:var(--purple);pointer-events:none;animation:floatUp 1s ease forwards;}
+@keyframes floatUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-46px)}}
+
+/* 进度 */
+.progress-wrap{padding:12px 20px 14px;border-bottom:1px solid var(--line);}
+.progress-labels{display:flex;justify-content:space-between;margin-bottom:8px;}
+.step{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--muted);transition:.25s;}
+.step .num{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#E9EDF8;color:var(--muted);font-size:11px;transition:.25s;}
+.step.active{color:var(--blue);} .step.active .num{background:var(--blue);color:#fff;box-shadow:0 3px 8px rgba(76,111,255,.35);}
+.step.done{color:var(--green);} .step.done .num{background:var(--green);color:#fff;}
+.progress-track{height:8px;background:#E9EDF8;border-radius:99px;overflow:hidden;}
+.progress-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--purple));transition:width .6s cubic-bezier(.2,.8,.2,1);}
+
+/* 通用 */
+.screen{display:none;} .screen.active{display:block;animation:screenIn .38s ease both;}
+@keyframes screenIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.body{padding:20px 20px 26px;}
+.tag{display:inline-flex;align-items:center;gap:5px;background:#FFF3D9;color:#9A6500;border:1px solid #FFE2A8;
+  border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;}
+.eyebrow{font-size:11px;font-weight:900;color:var(--purple);letter-spacing:1.5px;margin:0 0 6px;}
+h1{font-size:25px;line-height:1.35;margin:8px 0 10px;} h2{font-size:20px;margin:0 0 8px;} h3{font-size:15px;margin:0 0 8px;}
+p{line-height:1.7;margin:0 0 10px;} .sub{color:var(--muted);font-size:13px;}
+.mt{margin-top:14px;} [hidden]{display:none!important;}
+.btn{border:none;border-radius:14px;padding:14px 18px;font-size:16px;font-weight:800;font-family:inherit;
+  width:100%;cursor:pointer;transition:.18s;}
+.btn-primary{color:#fff;background:linear-gradient(135deg,var(--blue),var(--purple));box-shadow:0 8px 20px rgba(99,92,235,.28);}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(99,92,235,.35);}
+.btn-primary:active{transform:translateY(0);}
+.btn:disabled{background:#D9DFEC;color:#8C96AE;box-shadow:none;cursor:not-allowed;transform:none;}
+.feedback{border-radius:15px;padding:13px 15px;margin-top:13px;border:1px solid;animation:screenIn .35s ease both;font-size:14px;line-height:1.65;}
+.feedback.good{background:#EDFAF5;border-color:#B7E8D7;color:#176C51;}
+.feedback.warn{background:#FFF6E8;border-color:#FFDCA6;color:#8C5B00;}
+.feedback.bad{background:#FFF0F0;border-color:#FFC9C9;color:#A34343;}
+.feedback.info{background:#F1F4FF;border-color:#C9D6FF;color:#3E51A6;}
+
+/* 开场档案 */
+.case-file{background:linear-gradient(135deg,#F0F4FF,#F7F1FF);border:1px solid var(--line);
+  border-radius:18px;padding:17px;margin-top:14px;position:relative;overflow:hidden;}
+.case-file::after{content:"CONFIDENTIAL";position:absolute;right:-26px;top:26px;transform:rotate(28deg);
+  font-size:11px;font-weight:900;letter-spacing:2px;color:rgba(139,92,246,.13);}
+.case-top{display:flex;align-items:center;gap:13px;}
+.case-emblem{width:62px;height:62px;border-radius:16px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--blue),var(--purple));box-shadow:0 8px 18px rgba(99,92,235,.28);}
+.case-id{font-size:11px;font-weight:900;letter-spacing:1.5px;color:var(--purple);}
+.case-title{font-size:19px;font-weight:800;margin-top:2px;}
+.case-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+.case-meta span{background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:11px;color:var(--muted);}
+.motto-preview{margin-top:14px;padding:13px 16px;border-radius:15px;background:#fff;border:1px dashed #C9D4F5;text-align:center;}
+.motto-preview strong{font-size:21px;letter-spacing:6px;color:var(--purple-deep);}
+
+/* 聊天 */
+.chat{background:var(--soft);border:1px solid var(--line);border-radius:17px;padding:13px;margin:14px 0 18px;}
+.chat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #E1E7F6;}
+.chat-name{font-size:13px;font-weight:800;color:#51608A;}
+.msg{display:flex;gap:8px;align-items:flex-start;margin:11px 0;}
+.avatar{width:31px;height:31px;border-radius:9px;flex:none;display:grid;place-items:center;background:#DDE6FF;font-size:15px;}
+.bubble{background:#fff;border:1px solid #E6EBF7;border-radius:4px 13px 13px 13px;padding:9px 12px;font-size:14px;line-height:1.6;max-width:83%;box-shadow:0 2px 6px rgba(60,80,150,.05);}
+.bubble .who{display:block;font-size:11px;color:#8993AF;margin-bottom:2px;}
+.msg.rumor .bubble{background:#FFF6E6;border-color:#FFD591;border-radius:13px;font-weight:700;color:#8A5A00;animation:rumorPulse 2.4s ease-in-out infinite;}
+@keyframes rumorPulse{0%,100%{box-shadow:0 0 0 0 rgba(230,160,32,.25)}50%{box-shadow:0 0 0 6px rgba(230,160,32,0)}}
+.system{text-align:center;font-size:11px;color:#98A2BC;margin:6px 0;}
+.flag{display:inline-block;background:#FFE9C4;color:#8A5A00;border-radius:5px;padding:1px 5px;font-size:11px;font-weight:800;margin-left:4px;}
+
+/* 判断按钮 */
+.judge-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.judge{background:#fff;border:2px solid var(--line);border-radius:13px;padding:13px 6px;font-size:14px;
+  font-weight:800;font-family:inherit;color:var(--ink);cursor:pointer;transition:.18s;}
+.judge:hover{border-color:#A9BCFF;background:#F8FAFF;}
+.judge.selected{border-color:var(--blue);background:#EFF3FF;box-shadow:0 4px 12px rgba(76,111,255,.15);}
+.judge.shake,.qbtn.shake,.choice.shake{animation:shake .35s;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.choice{display:flex;gap:11px;align-items:center;width:100%;text-align:left;background:#fff;
+  border:2px solid var(--line);border-radius:13px;padding:13px;margin:8px 0;font-size:14px;
+  font-weight:700;font-family:inherit;color:var(--ink);cursor:pointer;transition:.18s;}
+.choice:hover{border-color:#A9BCFF;background:#F8FAFF;}
+.choice.selected{border-color:var(--blue);background:#EFF3FF;box-shadow:0 4px 12px rgba(76,111,255,.15);}
+.choice .key{width:26px;height:26px;border-radius:8px;flex:none;display:grid;place-items:center;
+  background:#EEF2FC;color:var(--blue-dark);font-weight:900;}
+.choice.selected .key{background:var(--blue);color:#fff;}
+.reason-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.reason{background:#fff;border:2px solid var(--line);border-radius:12px;padding:11px;text-align:left;
+  font-size:12.5px;font-weight:600;line-height:1.45;font-family:inherit;color:var(--ink);cursor:pointer;transition:.18s;}
+.reason:hover{border-color:#C3CEF8;}
+.reason.selected{border-color:var(--purple);background:#F6F1FF;color:var(--purple-deep);}
+.reason .tick{font-weight:900;margin-right:4px;color:var(--purple);}
+.hintline{font-size:12px;color:var(--muted);margin-top:7px;}
+
+/* 工具箱 */
+.tool{background:#fff;border:2px solid var(--line);border-radius:17px;padding:14px;margin:12px 0;transition:.2s;}
+.tool.answered{border-color:#B7DED1;}
+.tool-head{display:flex;align-items:center;gap:10px;}
+.tool-icon{width:38px;height:38px;border-radius:11px;flex:none;display:grid;place-items:center;background:#EEF2FF;font-size:19px;}
+.tool-head b{display:block;font-size:15px;}
+.tool-head small{display:block;font-size:12px;color:var(--muted);margin-top:2px;}
+.tool-status{margin-left:auto;font-size:11px;font-weight:800;color:var(--orange);background:#FFF4DE;border-radius:999px;padding:4px 8px;white-space:nowrap;}
+.tool-status.done{color:var(--green);background:#E6F7F1;}
+.account-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:13px 0;}
+.account{border:1px solid var(--line);border-radius:12px;padding:10px;background:#FCFCFF;}
+.account b{display:block;font-size:13px;margin-bottom:6px;}
+.account span{display:block;font-size:11px;color:var(--muted);line-height:1.6;}
+.account.suspicious{border-color:#FFD591;background:#FFFBF3;}
+.time-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:13px 0;}
+.time-card{border:1px solid var(--line);border-radius:12px;padding:10px;background:#FCFCFF;}
+.time-card small{display:block;color:var(--muted);font-size:11px;}
+.time-card b{display:block;font-size:16px;margin:5px 0;color:var(--blue-dark);}
+.time-card span{font-size:11px;color:var(--muted);}
+.time-card.old{border-color:#FFD591;background:#FFFBF3;}
+.time-card.old b{color:#A96A00;}
+.channel-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:13px 0 8px;}
+.channel{background:#F7F9FF;border:1px solid var(--line);border-radius:11px;padding:10px;font-size:13px;
+  font-weight:700;font-family:inherit;color:var(--ink);cursor:pointer;transition:.18s;}
+.channel:hover{border-color:#A9BCFF;}
+.channel.checked{border-color:var(--green);background:#EDFAF5;color:var(--green);}
+.channel-result{font-size:12px;line-height:1.6;color:#52608A;background:#F7F9FF;border-radius:9px;padding:7px 10px;margin-top:6px;animation:screenIn .3s ease both;}
+.mini-q{border-top:1px dashed var(--line);padding-top:12px;margin-top:12px;}
+.mini-q>b{font-size:13px;display:block;margin-bottom:9px;}
+.q-options{display:flex;flex-direction:column;gap:7px;}
+.qbtn{background:#fff;border:2px solid var(--line);border-radius:11px;padding:10px 12px;text-align:left;
+  font-size:13px;font-weight:600;font-family:inherit;color:var(--ink);cursor:pointer;transition:.18s;}
+.qbtn:hover:not(:disabled){border-color:#A9BCFF;background:#F8FAFF;}
+.qbtn:disabled{cursor:default;opacity:.72;}
+.qbtn.right{border-color:var(--green);background:#EDFAF5;color:var(--green);font-weight:800;}
+.qbtn.wrong{border-color:#FFC9C9;background:#FFF0F0;color:#A34343;}
+.tool-feedback{border-radius:11px;padding:10px 12px;margin-top:10px;font-size:12.5px;line-height:1.6;}
+.tool-feedback.good{background:#EDFAF5;color:#176C51;}
+.tool-feedback.warn{background:#FFF6E8;color:#8C5B00;}
+.knowledge{border-left:3px solid var(--purple);background:#F7F4FF;border-radius:0 10px 10px 0;padding:10px 12px;margin-top:9px;font-size:12.5px;line-height:1.6;color:#5B4A8E;}
+.knowledge b{display:block;font-size:12px;color:var(--purple-deep);margin-bottom:3px;}
+.notes{background:#fff;border:1px solid var(--line);border-radius:15px;padding:13px;margin:16px 0 4px;}
+.notes-title{font-size:13px;font-weight:800;color:#51608A;margin-bottom:8px;}
+.note-row{display:flex;align-items:center;gap:9px;font-size:13px;padding:5px 0;color:#9AA3BC;}
+.note-row .dot{width:18px;height:18px;border-radius:50%;flex:none;display:grid;place-items:center;background:#EDF0F8;font-size:11px;}
+.note-row.done{color:var(--ink);font-weight:700;}
+.note-row.done .dot{background:var(--green);color:#fff;}
+
+/* 复核 */
+.evidence-summary{background:#F7F9FF;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:14px 0;}
+.evidence-summary div{font-size:13px;line-height:1.9;color:#52608A;}
+.evidence-summary b{color:var(--purple-deep);}
+.compare{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;border:1px solid var(--line);
+  border-radius:13px;padding:12px;margin-top:12px;font-size:14px;font-weight:800;}
+.compare .pill{background:#EEF2FF;border-radius:9px;padding:5px 12px;color:var(--blue-dark);}
+.compare .arrow{color:var(--muted);font-size:18px;}
+.checklist{background:#fff;border:1px solid var(--line);border-radius:15px;padding:13px 15px;margin-top:14px;}
+.checklist li{font-size:13px;line-height:1.8;color:#4E5A7D;}
+
+/* 结尾 */
+.result-card{background:linear-gradient(135deg,#EEF3FF,#F6EEFF);border:1px solid var(--line);
+  border-radius:19px;padding:17px;text-align:center;margin-bottom:15px;}
+.badge-wrap{display:inline-grid;place-items:center;}
+.badge-wrap svg{animation:badgeIn .7s cubic-bezier(.2,1.4,.4,1) both;}
+@keyframes badgeIn{from{opacity:0;transform:scale(.5) rotate(-20deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.verdict{background:#fff;border:1px solid var(--line);border-left:5px solid var(--purple);border-radius:13px;padding:14px;margin-bottom:15px;font-size:14px;line-height:1.75;}
+.motto-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px;}
+.motto-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px 5px;text-align:center;animation:mottoIn .5s ease both;}
+.motto-card:nth-child(1){animation-delay:.05s}.motto-card:nth-child(2){animation-delay:.15s}
+.motto-card:nth-child(3){animation-delay:.25s}.motto-card:nth-child(4){animation-delay:.35s}
+@keyframes mottoIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.motto-card b{display:block;font-size:25px;color:var(--purple-deep);line-height:1.2;}
+.motto-card span{font-size:11px;color:var(--muted);line-height:1.4;display:block;margin-top:4px;}
+#confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+#confetti i{position:absolute;top:-24px;display:block;border-radius:2px;animation:fall linear forwards;}
+@keyframes fall{to{transform:translateY(780px) rotate(720deg);opacity:.15;}}
+/* ===== 第二关扩展样式 ===== */
+.level-line{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;}
+.level-chip{font-size:11px;font-weight:900;letter-spacing:1px;color:var(--purple);background:#F1EDFF;border-radius:999px;padding:4px 10px;}
+.case-chip{font-size:11px;font-weight:800;color:var(--blue-dark);background:#EAF1FF;border-radius:999px;padding:4px 10px;}
+.btn-ghost{background:#fff;color:var(--blue-dark);border:2px solid #DCE4FA;}
+.btn-ghost:hover{border-color:var(--blue);background:#F6F9FF;}
+.unlock-banner{display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,#EDF7FF,#F3EDFF);
+  border:1px solid #D6D5FA;border-radius:16px;padding:13px 15px;margin:15px 0 4px;
+  animation:unlockPop .8s cubic-bezier(.2,1.3,.4,1) both;}
+.unlock-icon{width:44px;height:44px;flex:none;border-radius:13px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--blue),var(--purple));font-size:22px;box-shadow:0 6px 14px rgba(99,92,235,.3);}
+.unlock-banner b{font-size:14px;color:var(--purple-deep);}
+@keyframes unlockPop{from{opacity:0;transform:scale(.86) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.case-card2{background:linear-gradient(135deg,#F0F4FF,#F7F1FF);border:1px solid var(--line);border-radius:17px;padding:16px;margin-top:14px;}
+.case-type{display:inline-block;background:#fff;border:1px solid #D9D3F5;color:var(--purple-deep);
+  border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;margin-bottom:10px;}
+.case-block{font-size:13px;line-height:1.7;color:#4E5A7D;margin-bottom:9px;}
+.case-msg{background:#fff;border:1px solid #E6DAFF;border-left:4px solid var(--purple);
+  border-radius:0 12px 12px 0;padding:12px 13px;font-size:14px;font-weight:700;line-height:1.65;color:#4B3A85;}
+.clue2{width:100%;text-align:left;font-family:inherit;background:#fff;border:2px solid var(--line);
+  border-radius:15px;padding:13px;margin:10px 0;cursor:pointer;transition:.2s;}
+.clue2:hover{border-color:#B9C8FA;transform:translateY(-2px);}
+.clue2.open{border-color:var(--purple);background:#FCFAFF;}
+.clue2.found .clue2-state{color:var(--green);}
+.clue2-head{display:flex;align-items:center;gap:10px;}
+.clue2-icon{width:35px;height:35px;border-radius:10px;flex:none;display:grid;place-items:center;background:#EEF2FF;font-size:17px;}
+.clue2-title{font-weight:800;font-size:14px;}
+.clue2-tag{font-size:11px;color:var(--muted);margin-top:2px;}
+.clue2-state{margin-left:auto;font-size:11px;font-weight:800;color:var(--purple);white-space:nowrap;}
+.clue2-detail{display:none;margin-top:11px;padding:11px 12px;background:#F7F5FF;border-radius:11px;
+  font-size:13px;line-height:1.65;animation:screenIn .3s ease both;}
+.clue2.open .clue2-detail{display:block;}
+.clue2-finding{display:block;margin-top:7px;color:var(--purple-deep);font-size:12px;font-weight:800;}
+.source-row{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);
+  border-radius:11px;padding:10px 12px;margin:7px 0;animation:screenIn .3s ease both;}
+.source-name{font-size:12px;font-weight:800;color:var(--blue-dark);min-width:86px;}
+.source-claim{font-size:12.5px;color:#52608A;line-height:1.5;}
+.opt2{width:100%;text-align:left;font-family:inherit;background:#fff;border:2px solid var(--line);
+  border-radius:12px;padding:11px 13px;margin:7px 0;font-size:13.5px;font-weight:700;color:var(--ink);
+  cursor:pointer;transition:.18s;}
+.opt2:hover:not(:disabled){border-color:#A9BCFF;background:#F8FAFF;}
+.opt2.selected{border-color:var(--blue);background:#EFF3FF;}
+.opt2.right{border-color:var(--green);background:#EDFAF5;color:var(--green);}
+.opt2.wrong{border-color:#FFC9C9;background:#FFF0F0;color:#A34343;}
+.opt2:disabled{cursor:default;opacity:.75;}
+.opt2.shake{animation:shake .35s;}
+.report-block{background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px 14px;margin:11px 0;font-size:13px;line-height:1.7;}
+.report-block b{color:var(--purple-deep);}
+.report-block.good{background:#EDFAF5;border-color:#B7E8D7;}
+.report-block.tune{background:#FFF8EC;border-color:#FFDFAE;}
+.report-block.method{background:#F7F4FF;border-color:#D9D0F5;}
+.report-block ul{margin:6px 0 0;padding-left:18px;}
+.report-block li{line-height:1.7;}
+/* ===== 四关制结构样式 ===== */
+.level-map{display:grid;gap:10px;margin:14px 0;}
+.level-card{width:100%;text-align:left;font-family:inherit;background:#fff;border:2px solid var(--line);
+  border-radius:16px;padding:14px;cursor:pointer;transition:.18s;display:flex;align-items:center;gap:12px;}
+.level-card:hover:not(.locked){border-color:#A9BCFF;background:#F8FAFF;transform:translateY(-2px);}
+.level-card.locked{cursor:not-allowed;opacity:.56;background:#FAFBFE;}
+.level-card.completed{border-color:#B7E8D7;background:#F6FCF9;}
+.level-num{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;font-size:17px;font-weight:900;
+  box-shadow:0 5px 12px rgba(99,92,235,.24);}
+.level-card.locked .level-num{background:#DDE3EF;color:#98A2BC;box-shadow:none;}
+.level-card.completed .level-num{background:var(--green);}
+.level-info b{display:block;font-size:15px;}
+.level-info span{display:block;font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5;}
+.level-state{margin-left:auto;font-size:11px;font-weight:900;white-space:nowrap;color:var(--purple);
+  background:#F1EDFF;border-radius:999px;padding:5px 9px;}
+.level-card.completed .level-state{color:var(--green);background:#E6F7F1;}
+.level-card.locked .level-state{color:#98A2BC;background:#EEF1F7;}
+.overall{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px;}
+.overall-top{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:7px;}
+.final-hero{background:linear-gradient(135deg,#EDF3FF,#F6EEFF);border:1px solid var(--line);
+  border-radius:19px;padding:19px;text-align:center;margin-bottom:15px;}
+.final-hero h2{font-size:23px;color:var(--purple-deep);margin-top:8px;}
+.final-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;}
+.final-stats div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 5px;}
+.final-stats b{display:block;font-size:19px;color:var(--blue-dark);}
+.final-stats span{font-size:11px;color:var(--muted);}
+@media(max-width:430px){.brand{font-size:15px;}h1{font-size:22px;}.motto-grid{grid-template-columns:repeat(2,1fr);}
+  .level-line{flex-wrap:wrap;}.source-name{min-width:70px;}.level-info b{font-size:14px;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg width="25" height="25" viewBox="0 0 26 26" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" fill="#E7ECFF" stroke="#4C6FFF" stroke-width="3"/>
+        <path d="M17 17 L23 23" stroke="#8B5CF6" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      真假消息侦探社
+    </div>
+    <div class="score-pill" id="scorePill">⭐ <span id="score">0</span> 分</div>
+  </header>
+
+  <div class="progress-wrap">
+    <div class="level-line">
+      <span class="level-chip" id="levelChip">LEVEL 1 · 新手侦探</span>
+      <span class="case-chip" id="caseChip" hidden>随机案例</span>
+    </div>
+    <div class="progress-labels">
+      <div class="step active" data-step="1"><span class="num">1</span>第一判断</div>
+      <div class="step" data-step="2"><span class="num">2</span>核查取证</div>
+      <div class="step" data-step="3"><span class="num">3</span>复核行动</div>
+      <div class="step" data-step="4" id="step4" hidden><span class="num">4</span>责任处理</div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <!-- 开场 -->
+  <section class="screen active" id="screen-intro">
+    <div class="body">
+      <span class="tag">🕵️ 虚构案例 · 仅供学习</span>
+      <div class="case-file">
+        <div class="case-top">
+          <div class="case-emblem">
+            <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+              <circle cx="16" cy="16" r="11" fill="#EAF1FF" stroke="#fff" stroke-width="3"/>
+              <path d="M24 24 L33 33" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+              <path d="M11 16 H21" stroke="#8B5CF6" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="case-id">DETECTIVE ACADEMY · 4 LEVELS</div>
+            <div class="case-title">真假消息侦探社</div>
+            <div class="sub" style="margin:4px 0 0;">状态：等待接案</div>
+          </div>
+        </div>
+        <div class="case-meta">
+          <span>固定四关</span><span>约 12—16 分钟</span><span>无需登录</span>
+        </div>
+      </div>
+      <p style="margin-top:15px;">四宗案件，四种挑战。你的任务不是"猜对"，而是<b>学会怎样判断一条消息可不可信</b>。</p>
+      <p class="sub">从简单判断到多来源比较，最后完成一次负责任的数字公民行动。</p>
+      <div class="motto-preview">
+        <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px;">通关时要记住的四个字</div>
+        <strong>停 · 看 · 查 · 证</strong>
+      </div>
+      <button class="btn btn-primary mt" id="startBtn">进入侦探地图 →</button>
+      <p class="sub" style="text-align:center;font-size:12px;margin-top:12px;">本游戏不收集任何个人信息</p>
+    </div>
+  </section>
+
+  <!-- 关卡地图 -->
+  <section class="screen" id="screen-map">
+    <div class="body">
+      <p class="eyebrow">MISSION MAP</p>
+      <h2>侦探通关地图</h2>
+      <p class="sub">按顺序完成四关。完成一关，才会解锁下一关。</p>
+      <div class="overall">
+        <div class="overall-top"><span>通关进度</span><span id="mapProgressText">0 / 4 关</span></div>
+        <div class="progress-track"><div class="progress-fill" id="mapProgressFill" style="width:0%;"></div></div>
+      </div>
+      <div class="level-map" id="levelMap"></div>
+      <p class="sub" style="text-align:center;font-size:12px;">已通关的案件可以重新挑战，但不会增加新的关卡</p>
+    </div>
+  </section>
+
+  <!-- 任务一 -->
+  <section class="screen" id="screen-t1">
+    <div class="body">
+      <p class="eyebrow">任务一 · 第一判断</p>
+      <h2>这条消息是真的吗？</h2>
+      <p class="sub">先读群聊，再留下你的第一判断和依据。</p>
+
+      <div class="chat">
+        <div class="chat-head">
+          <span class="chat-name">💬 八年级(3)班 班级群</span>
+          <span class="tag" style="font-size:11px;">虚构案例</span>
+        </div>
+        <div id="l1Chat"></div>
+      </div>
+
+      <h3>① 你的判断</h3>
+      <div class="judge-grid" data-group="judge">
+        <button class="judge" data-choice="真">是真的</button>
+        <button class="judge" data-choice="假">是假的</button>
+        <button class="judge" data-choice="不确定">不确定</button>
+      </div>
+
+      <h3 class="mt">② 你的依据（可多选）</h3>
+      <div class="reason-grid" id="reasonGrid">
+        <button class="reason" data-reason="陌生账号"><span class="tick">+</span>发布者不像学校官方账号</button>
+        <button class="reason" data-reason="催促转发"><span class="tick">+</span>消息催着大家"赶快转发"</button>
+        <button class="reason" data-reason="从众"><span class="tick">+</span>很多同学都在转发</button>
+        <button class="reason" data-reason="正式"><span class="tick">+</span>文字看起来很正式</button>
+      </div>
+      <div class="hintline">判断有可靠依据 +10 分；找到"危险信号"另有加分。选完再提交。</div>
+
+      <button class="btn btn-primary mt" id="t1Submit">提交第一判断</button>
+      <div class="feedback info" id="t1Feedback" hidden></div>
+    </div>
+  </section>
+
+  <!-- 任务二 -->
+  <section class="screen" id="screen-t2">
+    <div class="body">
+      <p class="eyebrow">任务二 · 核查取证</p>
+      <h2>用好 3 件侦探工具</h2>
+      <p class="sub">每件工具都要回答一个问题。答对 +15 分；答错也能看到正确答案和提示。</p>
+
+      <!-- 工具一 -->
+      <div class="tool" id="tool-source">
+        <div class="tool-head">
+          <div class="tool-icon">🔎</div>
+          <div><b>工具一 · 查来源</b><small>这条消息是谁发的？</small></div>
+          <span class="tool-status">待核查</span>
+        </div>
+        <div class="account-row">
+          <div class="account suspicious">
+            <b>👤 陌生账号</b>
+            <span>认证：无</span><span>注册时间：3 天</span><span>历史发布：无记录</span>
+          </div>
+          <div class="account">
+            <b>✅ 学校官方公众号</b>
+            <span>认证：学校官方</span><span>注册时间：5 年</span><span>历史发布：校历、通知</span>
+          </div>
+        </div>
+        <div class="mini-q">
+          <b>这条消息的发布者可信吗？</b>
+          <div class="q-options" data-tool="source">
+            <button class="qbtn" data-ok="false">A 可信，是学校官方账号</button>
+            <button class="qbtn" data-ok="true">B 不可信，没有认证标识</button>
+            <button class="qbtn" data-ok="false">C 无法判断</button>
+          </div>
+          <div class="tool-feedback" hidden></div>
+          <div class="knowledge" hidden>
+            <b>📌 可迁移的方法</b>
+            官方账号一般有认证标识和历史发布记录。陌生账号发布"重要通知"时，必须去官方渠道核对，不能只看昵称。
+          </div>
+        </div>
+      </div>
+
+      <!-- 工具二 -->
+      <div class="tool" id="tool-time">
+        <div class="tool-head">
+          <div class="tool-icon">🕒</div>
+          <div><b>工具二 · 看时间</b><small>这是今天的新消息吗？</small></div>
+          <span class="tool-status">待核查</span>
+        </div>
+        <div class="time-compare">
+          <div class="time-card"><small>收到的转发消息</small><b>今天 08:50</b><span>"明天有新安排"</span></div>
+          <div class="time-card old"><small>截图角落的原始日期</small><b>去年的日期</b><span>同一段旧文字</span></div>
+        </div>
+        <div class="mini-q">
+          <b>这条消息到底是新的还是旧的？</b>
+          <div class="q-options" data-tool="time">
+            <button class="qbtn" data-ok="false">A 是今天刚发布的新消息</button>
+            <button class="qbtn" data-ok="true">B 是旧消息改了日期重新转发</button>
+            <button class="qbtn" data-ok="false">C 看不出来</button>
+          </div>
+          <div class="tool-feedback" hidden></div>
+          <div class="knowledge" hidden>
+            <b>📌 可迁移的方法</b>
+            谣言常把旧消息换个日期再转发。看到"紧急""刚刚""明天"这类字眼，先找原始发布时间。
+          </div>
+        </div>
+      </div>
+
+      <!-- 工具三 -->
+      <div class="tool" id="tool-evidence">
+        <div class="tool-head">
+          <div class="tool-icon">📄</div>
+          <div><b>工具三 · 找证据</b><small>哪些渠道的说法更可靠？</small></div>
+          <span class="tool-status">待核查</span>
+        </div>
+        <p class="sub" style="margin:12px 0 0;">点开至少 2 个渠道，看看分别能查到什么。</p>
+        <div class="channel-grid" id="channelGrid">
+          <button class="channel" data-channel="school">学校官网</button>
+          <button class="channel" data-channel="edu">教育局网站</button>
+          <button class="channel" data-channel="class">班级群公告</button>
+          <button class="channel" data-channel="moments">朋友圈截图</button>
+        </div>
+        <div id="channelResults"></div>
+        <div class="hintline" id="channelHint">还需查看 2 个渠道。</div>
+        <div class="mini-q">
+          <b>哪一类渠道能作为可靠证据？</b>
+          <div class="q-options" data-tool="evidence">
+            <button class="qbtn" data-ok="true">A 学校官网、教育局网站等官方渠道</button>
+            <button class="qbtn" data-ok="false">B 朋友圈里的截图</button>
+            <button class="qbtn" data-ok="false">C 同学的口头转述</button>
+          </div>
+          <div class="tool-feedback" hidden></div>
+          <div class="knowledge" hidden>
+            <b>📌 可迁移的方法</b>
+            证据可信度：官方公告 ＞ 正规媒体 ＞ 个人截图和转述。重要消息最好在<b>两个可靠来源</b>交叉确认。
+          </div>
+        </div>
+      </div>
+
+      <div class="notes">
+        <div class="notes-title">🗒️ 侦探笔记 <span id="clueCount" style="color:var(--purple);">（0/3）</span></div>
+        <div class="note-row" id="note-source"><span class="dot">?</span>来源：待核查</div>
+        <div class="note-row" id="note-time"><span class="dot">?</span>时间：待核查</div>
+        <div class="note-row" id="note-evidence"><span class="dot">?</span>证据：待核查</div>
+      </div>
+
+      <div class="feedback good" id="t2Bonus" hidden>
+        <b>🎉 三件工具全部用上了，额外 +10 分。</b><br>
+        你已经掌握了核查一条消息最基本的三个角度：<b>来源 · 时间 · 证据</b>。
+      </div>
+      <button class="btn btn-primary mt" id="t2Next" disabled>完成 3 项核查后继续</button>
+    </div>
+  </section>
+
+  <!-- 任务三 -->
+  <section class="screen" id="screen-t3">
+    <div class="body">
+      <p class="eyebrow">任务三 · 复核与行动</p>
+      <h2>证据摆在眼前，重新判断</h2>
+      <p class="sub">看完线索，你的结论变了吗？愿意根据证据改答案，才是真正的侦探。</p>
+
+      <div class="evidence-summary">
+        <div><b>来源</b>：陌生账号，没有认证</div>
+        <div><b>时间</b>：旧消息改了日期</div>
+        <div><b>证据</b>：官方渠道查无通知</div>
+      </div>
+
+      <h3>① 复核判断</h3>
+      <div class="judge-grid" data-group="rejudge">
+        <button class="judge" data-choice="真">是真的</button>
+        <button class="judge" data-choice="假">是假的</button>
+        <button class="judge" data-choice="不确定">不确定</button>
+      </div>
+      <button class="btn btn-primary mt" id="t3JudgeSubmit">提交复核</button>
+      <div class="feedback" id="t3JudgeFeedback" hidden></div>
+
+      <div id="actionBlock" hidden>
+        <h3 class="mt">② 你会怎么做？</h3>
+        <div data-group="action">
+          <button class="choice" data-choice="A"><span class="key">A</span>不核实就转发</button>
+          <button class="choice" data-choice="B"><span class="key">B</span>先核实，再决定是否分享</button>
+          <button class="choice" data-choice="C"><span class="key">C</span>不传播，并提醒朋友核实</button>
+        </div>
+        <button class="btn btn-primary mt" id="t3ActionSubmit">提交行动</button>
+        <div class="feedback" id="t3ActionFeedback" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 结尾 -->
+  <section class="screen" id="screen-end">
+    <div id="confetti"></div>
+    <div class="body" style="position:relative;z-index:1;">
+      <p class="eyebrow">结案报告 · CASE-001</p>
+      <h2>真相揭晓</h2>
+
+      <div class="result-card">
+        <div class="badge-wrap">
+          <svg width="88" height="88" viewBox="0 0 92 92" aria-hidden="true">
+            <path d="M28 56 L18 78 L38 72 L46 88 L54 72 L74 78 L64 56 Z" fill="#FFC857"/>
+            <circle cx="46" cy="42" r="30" fill="#8B5CF6"/>
+            <circle cx="46" cy="42" r="24" fill="#A78BFA"/>
+            <path d="M32 42 L42 52 L62 30" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:7px;">你的侦探称号</div>
+        <h3 id="endTitle" style="font-size:23px;color:var(--purple-deep);margin:3px 0;">金徽神探</h3>
+        <div style="font-size:14px;font-weight:800;">共获得 <span id="endScore" style="color:var(--blue);font-size:22px;">0</span> 侦探积分</div>
+        <div class="compare" id="endCompare"></div>
+      </div>
+
+      <div class="verdict">
+        <b>🕵️ 本案结论：这条消息是假的。</b><br>
+        陌生账号发布、把去年的旧消息改成"明天"、官方渠道查无通知——三条线索都指向同一个结论。<br>
+        <span style="color:var(--muted);font-size:12px;">（本案例为虚构案例，仅用于课堂学习）</span>
+      </div>
+
+      <h3>🧠 把这套方法带走</h3>
+      <div class="motto-grid">
+        <div class="motto-card"><b>停</b><span>不急着转发</span></div>
+        <div class="motto-card"><b>看</b><span>看来源和时间</span></div>
+        <div class="motto-card"><b>查</b><span>去官方渠道核实</span></div>
+        <div class="motto-card"><b>证</b><span>找证据并交叉对比</span></div>
+      </div>
+      <ul class="checklist">
+        <li>看到"紧急""赶快转发"，先停 10 秒。</li>
+        <li>点开发布者：有没有认证？是不是官方账号？</li>
+        <li>找原始时间，警惕旧消息改日期。</li>
+        <li>至少在两个可靠来源确认，再决定是否分享。</li>
+      </ul>
+
+      <div class="unlock-banner" id="unlockBanner">
+        <div class="unlock-icon">🏅</div>
+        <div>
+          <b>恭喜获得「初级侦探」称号</b>
+          <div class="sub" style="margin:2px 0 0;">第二关 · 高级侦探调查行动已解锁</div>
+        </div>
+      </div>
+      <button class="btn btn-primary mt" id="toMapBtn">完成本关，返回关卡地图 →</button>
+      <button class="btn btn-ghost mt" id="restartBtn">重新开始游戏 ↻</button>
+    </div>
+  </section>
+
+  <!-- 第二关：接收任务 -->
+  <section class="screen" id="screen-l2-brief">
+    <div class="body">
+      <p class="eyebrow" id="l2BriefEyebrow">LEVEL 2 · 高级侦探</p>
+      <h2>新的调查任务</h2>
+      <p class="sub">这一次没有标准套路。你会看到不同来源的说法，需要自己比较和判断。</p>
+      <div class="case-card2" id="l2CaseCard"></div>
+      <button class="btn btn-primary mt" id="l2StartBtn">接收任务，开始调查 →</button>
+    </div>
+  </section>
+
+  <!-- 第二关：发现线索 -->
+  <section class="screen" id="screen-l2-clues">
+    <div class="body">
+      <p class="eyebrow" id="l2CluesEyebrow">第二步 · 发现线索</p>
+      <h2>点击线索卡片</h2>
+      <p class="sub" id="l2ClueHint">至少查看 3 条线索，才能继续分析。</p>
+      <div id="l2ClueList"></div>
+      <div class="notes">
+        <div class="notes-title">🗒️ 调查笔记 <span id="l2FoundCount" style="color:var(--purple);">（0）</span></div>
+        <div id="l2NoteList"></div>
+      </div>
+      <button class="btn btn-primary mt" id="l2ToAnalysis" disabled>继续分析证据</button>
+    </div>
+  </section>
+
+  <!-- 第二关：分析证据 -->
+  <section class="screen" id="screen-l2-analysis">
+    <div class="body">
+      <p class="eyebrow" id="l2AnalysisEyebrow">第三步 · 分析证据</p>
+      <h2>比较不同来源</h2>
+      <p class="sub">同一个消息，不同渠道说法可能不一样。哪两方存在矛盾或明显不足？</p>
+      <div id="l2Sources"></div>
+      <div class="mini-q">
+        <b id="l2AnalysisPrompt"></b>
+        <div id="l2AnalysisOpts"></div>
+        <div class="tool-feedback" id="l2AnalysisFb" hidden></div>
+      </div>
+      <div class="knowledge" id="l2AnalysisKnowledge" hidden></div>
+      <button class="btn btn-primary mt" id="l2ToJudge" disabled>继续做出判断</button>
+    </div>
+  </section>
+
+  <!-- 第二关：做出判断 -->
+  <section class="screen" id="screen-l2-judge">
+    <div class="body">
+      <p class="eyebrow" id="l2JudgeEyebrow">第四步 · 做出判断</p>
+      <h2>你的结论是？</h2>
+      <p class="sub">这次不是简单的"真或假"，请选择更准确的判断类型。</p>
+      <div id="l2JudgeOpts"></div>
+      <h3 class="mt">哪些证据支持你的判断？（可多选）</h3>
+      <div id="l2EvidenceOpts"></div>
+      <button class="btn btn-primary mt" id="l2JudgeSubmit">提交判断</button>
+      <div class="feedback" id="l2JudgeFb" hidden></div>
+    </div>
+  </section>
+
+  <!-- 第二关：负责任处理 -->
+  <section class="screen" id="screen-l2-action">
+    <div class="body">
+      <p class="eyebrow" id="l2ActionEyebrow">第五步 · 负责任地处理</p>
+      <h2>你会怎么做？</h2>
+      <p class="sub">判断之后，行动同样重要。</p>
+      <div id="l2ActionOpts"></div>
+      <button class="btn btn-primary mt" id="l2ActionSubmit">提交处理决定</button>
+      <div class="feedback" id="l2ActionFb" hidden></div>
+    </div>
+  </section>
+
+  <!-- 第二关：任务报告 -->
+  <section class="screen" id="screen-l2-result">
+    <div class="body">
+      <p class="eyebrow" id="l2ResultEyebrow">任务报告 · 高级侦探</p>
+      <h2 id="l2ResultTitle">本次调查结案</h2>
+      <div id="l2Report"></div>
+      <button class="btn btn-primary mt" id="toMap2Btn">完成本关，返回关卡地图 →</button>
+      <button class="btn btn-ghost mt" id="l2RestartBtn">重新开始游戏 ↻</button>
+    </div>
+  </section>
+
+  <!-- 最终通关 -->
+  <section class="screen" id="screen-final">
+    <div class="body">
+      <p class="eyebrow">MISSION COMPLETE</p>
+      <div class="final-hero">
+        <div class="badge-wrap">
+          <svg width="82" height="82" viewBox="0 0 92 92" aria-hidden="true">
+            <path d="M28 56 L18 78 L38 72 L46 88 L54 72 L74 78 L64 56 Z" fill="#FFC857"/>
+            <circle cx="46" cy="42" r="30" fill="#8B5CF6"/><circle cx="46" cy="42" r="24" fill="#A78BFA"/>
+            <path d="M32 42 L42 52 L62 30" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h2>恭喜你！成功成为数字信息侦探！</h2>
+        <p class="sub" style="margin:6px 0 0;">四关全部完成，你已经掌握了一套受用很久的信息判断方法。</p>
+        <div class="final-stats">
+          <div><b id="finalLevelCount">4/4</b><span>完成关卡</span></div>
+          <div><b id="finalScore">0</b><span>侦探积分</span></div>
+          <div><b id="finalTitle">金徽神探</b><span>侦探称号</span></div>
+        </div>
+      </div>
+      <div id="finalReport"></div>
+      <h3 class="mt">🧠 带着这四句话结束游戏</h3>
+      <div class="motto-grid">
+        <div class="motto-card"><b>停</b><span>看到信息先不要急着转发</span></div>
+        <div class="motto-card"><b>看</b><span>检查发布者、来源和时间</span></div>
+        <div class="motto-card"><b>查</b><span>寻找可靠渠道核实</span></div>
+        <div class="motto-card"><b>证</b><span>通过证据判断可信度</span></div>
+      </div>
+      <button class="btn btn-primary mt" id="finalRestartBtn">重新开始游戏 ↻</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var state = {
+    score: 0,
+    initialJudgment: null,
+    initialCorrect: false,
+    reasons: {},
+    tools: { source:false, time:false, evidence:false },
+    channels: {},
+    rejudge: null,
+    action: null
+  };
+  var toolCount = 0, channelCount = 0;
+  var byId = function(id){ return document.getElementById(id); };
+  var screens = ["screen-intro","screen-map","screen-t1","screen-t2","screen-t3","screen-end",
+    "screen-l2-brief","screen-l2-clues","screen-l2-analysis","screen-l2-judge","screen-l2-action","screen-l2-result",
+    "screen-final"];
+  var L2_SCREENS = ["screen-l2-brief","screen-l2-clues","screen-l2-analysis","screen-l2-judge","screen-l2-action","screen-l2-result"];
+  var currentCase = null;
+  var LEVEL_TOTAL = 4;
+  var currentLevel = 1;
+  var progress = { unlocked:1, completed:[false,false,false,false] };
+  var usedCaseIds = [];
+  var stats = { wrongAnalysis:0, wrongJudge:0, wrongAction:0 };
+
+  function showScreen(id){
+    screens.forEach(function(s){ byId(s).classList.toggle("active", s === id); });
+    var l2 = L2_SCREENS.indexOf(id) >= 0;
+    var map = {"screen-intro":0,"screen-map":0,"screen-t1":1,"screen-t2":2,"screen-t3":3,"screen-end":3,
+      "screen-l2-brief":0,"screen-l2-clues":1,"screen-l2-analysis":2,"screen-l2-judge":3,
+      "screen-l2-action":4,"screen-l2-result":4,"screen-final":4};
+    setLevelUI(l2, id);
+    setProgress(map[id], l2 ? 4 : 3);
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function setLevelUI(l2, id){
+    byId("step4").hidden = !l2;
+    var levelNames = ["","新手侦探","线索调查员","高级侦探","终极任务"];
+    byId("levelChip").textContent = l2 ? "LEVEL " + currentLevel + " · " + levelNames[currentLevel] : "LEVEL 1 · 新手侦探";
+    var labels = l2 ? ["接收任务","发现线索","分析证据","做出判断","责任处理"] : ["第一判断","核查取证","复核行动"];
+    document.querySelectorAll(".step").forEach(function(el,i){
+      if(i < labels.length) el.innerHTML = "<span class='num'>" + (i+1) + "</span>" + labels[i];
+    });
+    byId("caseChip").hidden = !(l2 && currentCase && id !== "screen-l2-result");
+    if(!byId("caseChip").hidden) byId("caseChip").textContent = "随机案例 " + currentCase.id.toUpperCase();
+  }
+  function setProgress(step, total){
+    total = total || 3;
+    byId("progressFill").style.width = (step/total*100) + "%";
+    document.querySelectorAll(".step").forEach(function(el){
+      var n = Number(el.getAttribute("data-step"));
+      el.classList.toggle("done", n < step);
+      el.classList.toggle("active", n === step);
+    });
+  }
+  /* ========== 第二关：案例库与随机任务 ========== */
+  var TYPE_LABEL = {
+    "可信":"信息基本可信",
+    "误导":"信息存在错误或误导",
+    "证据不足":"信息缺乏足够证据",
+    "部分真实":"信息部分真实，但存在重要遗漏"
+  };
+  var CASES = [
+    {
+      id:"c01", type:"虚假的学校通知", title:"缴费研学通知",
+      bg:"周三早上，班级群里有人转发一张学校公众号截图。",
+      msg:"本周五统一组织研学，请扫码缴纳380元，逾期不候。",
+      clues:[
+        {icon:"🔎",title:"发布账号",tag:"来源",content:"公众号叫「XX中学快乐研学」，而官方号其实叫「XX中学」。",finding:"公众号名称与官方不一致",key:true},
+        {icon:"🕒",title:"发布时间",tag:"时间",content:"截图显示凌晨2:14发布，学校通知一般在上学时间发。",finding:"发布时间在凌晨，不符合常规",key:false},
+        {icon:"💰",title:"收款方式",tag:"证据",content:"二维码收款方是个人账号，不是学校对公账户。",finding:"收款方是私人二维码",key:true},
+        {icon:"🏫",title:"官网记录",tag:"证据",content:"学校官网本周安排里没有研学，也没有缴费公告。",finding:"官网查无此活动",key:true},
+        {icon:"👩‍🏫",title:"班主任",tag:"来源",content:"班主任在群里提醒：这是假冒账号，千万别转账。",finding:"班主任已明确否认",key:false}
+      ],
+      sources:[{name:"群内截图",claim:"说要扫码缴费380元"},{name:"学校官网",claim:"本周没有研学安排"},{name:"班主任",claim:"这是假冒账号，不要转账"}],
+      analysis:{prompt:"哪两组信息明显矛盾？",options:[{text:"群内截图与班主任的说法",ok:true},{text:"截图与另一位家长的转发",ok:false},{text:"两位同学的评论",ok:false}],explain:"班主任本人和学校官网都否认了，这张截图来源不可信。"},
+      verdict:"这是假冒学校公众号的收费通知，目的是诱导转账。", correctType:"误导",
+      method:"涉及钱款的通知，先核对官方账号全名，再用电话或官网确认。",
+      tune:"如果只看截图长得像官方，很容易上当。"
+    },
+    {
+      id:"c02", type:"旧新闻配上新标题", title:"今晚停水24小时",
+      bg:"班级群有人转发「今晚停水24小时」的截图，配了一张水管施工照片。",
+      msg:"紧急通知：今晚停水24小时，请大家赶紧储水并转发邻居！",
+      clues:[
+        {icon:"🖼",title:"图片出处",tag:"图片",content:"把照片往前查，它最早出现在前年外地的新闻里。",finding:"图片来自前年外地新闻",key:true},
+        {icon:"🪧",title:"照片细节",tag:"图片",content:"照片角落的路牌写着另一个城市的名字。",finding:"照片里有外地路牌",key:true},
+        {icon:"🚰",title:"官方公告",tag:"证据",content:"本地水务公众号和官网都没有停水公告。",finding:"官方渠道没有停水通知",key:false},
+        {icon:"📅",title:"原文时间",tag:"时间",content:"原帖写的是「去年7月」，转发者把标题改成了「今晚」。",finding:"标题改掉了原始时间",key:true}
+      ],
+      sources:[{name:"转发截图",claim:"今晚停水24小时"},{name:"水务官网",claim:"没有停水公告"},{name:"原帖截图",claim:"写的是去年7月"}],
+      analysis:{prompt:"哪两处信息对不上？",options:[{text:"转发标题和水务官网公告",ok:true},{text:"转发标题和邻居的转发",ok:false},{text:"照片和水桶照片",ok:false}],explain:"本地官方没有公告，原帖时间也被改过，这是旧消息翻新。"},
+      verdict:"这是旧新闻配上新标题，被当成今天的通知转发。", correctType:"误导",
+      method:"图片可能被旧图新用。先查原始出处和时间，再看本地官方渠道。",
+      tune:"只看到「紧急」和一张照片就转发，容易误导邻居。"
+    },
+    {
+      id:"c03", type:"使用错误背景的图片", title:"操场被冲毁",
+      bg:"有人发消息说暴雨冲毁了学校操场，并附上一张照片。",
+      msg:"太可怕了！昨晚暴雨把我们学校操场冲毁了，照片为证！",
+      clues:[
+        {icon:"🏫",title:"照片校牌",tag:"图片",content:"照片门牌上写的是另一所学校的名字。",finding:"照片里是别的学校",key:true},
+        {icon:"☀️",title:"天气记录",tag:"时间",content:"本地天气预报显示昨晚是晴天，没有暴雨。",finding:"当晚天气与描述不符",key:false},
+        {icon:"🖼",title:"图片出处",tag:"图片",content:"这张照片早在暑假的旅游帖里就出现过。",finding:"图片来自旧旅游帖",key:true},
+        {icon:"📱",title:"学校官微",tag:"来源",content:"学校官微昨晚发的是正常课间操照片。",finding:"学校官微内容与消息矛盾",key:false}
+      ],
+      sources:[{name:"网传照片",claim:"说本校操场被冲毁"},{name:"天气记录",claim:"当晚本地是晴天"},{name:"学校官微",claim:"发布的是正常课间操"}],
+      analysis:{prompt:"哪两条线索最能说明照片不对劲？",options:[{text:"照片里的校牌和旧旅游帖",ok:true},{text:"天气记录和同学评论",ok:false},{text:"学校官微和转发文案",ok:false}],explain:"照片拍的是别的地方，而且是很久以前的旧图。"},
+      verdict:"照片被用在了错误的背景上，操场并没有被冲毁。", correctType:"误导",
+      method:"图片要和文字对得上：看地点、天气、原始出处，不能只看画面。",
+      tune:"看到惊人的照片先别急，图片不一定拍于此时此地。"
+    },
+    {
+      id:"c04", type:"夸张标题误导读者", title:"全班中毒",
+      bg:"一篇帖子的标题写着「全班中毒」，正文却只有一句话。",
+      msg:"震惊！某班全班同学食物中毒，速看！",
+      clues:[
+        {icon:"📰",title:"标题正文",tag:"内容",content:"正文其实只写「一名同学肚子疼请假回家」。",finding:"标题与正文不一致",key:true},
+        {icon:"🏥",title:"官方通报",tag:"证据",content:"医院和疾控部门都没有相关通报。",finding:"没有医院或官方通报",key:true},
+        {icon:"📣",title:"发帖账号",tag:"来源",content:"发帖的是一个经常带货的营销号。",finding:"发布者是营销号",key:false},
+        {icon:"💬",title:"当事人",tag:"来源",content:"班长说只有一位同学身体不舒服，已经回家休息。",finding:"当事人说法与标题不同",key:false}
+      ],
+      sources:[{name:"帖子标题",claim:"全班同学食物中毒"},{name:"帖子正文",claim:"一名同学肚子疼回家"},{name:"班长说法",claim:"只有一位同学不舒服"}],
+      analysis:{prompt:"哪里最明显地被夸大了？",options:[{text:"标题和正文",ok:true},{text:"正文和班长说法",ok:false},{text:"标题和营销号粉丝数",ok:false}],explain:"标题故意夸大，正文和当事人说法都只提到一名同学。"},
+      verdict:"标题严重夸大：实际是一名同学身体不适，不是全班中毒。", correctType:"误导",
+      method:"把标题和正文对照看。标题越夸张，越要回到原文核实。",
+      tune:"只看标题就转发，很容易成为标题党的帮手。"
+    },
+    {
+      id:"c05", type:"不同来源存在矛盾", title:"图书馆周末开放",
+      bg:"周末去不去图书馆？群里的说法完全不一样。",
+      msg:"好消息！图书馆这个周末正常开放，想去赶紧约！",
+      clues:[
+        {icon:"🌐",title:"官网公告",tag:"证据",content:"学校官网写着本周末图书馆闭馆维护。",finding:"官网明确写闭馆",key:true},
+        {icon:"👥",title:"班长说法",tag:"来源",content:"班长在群里说「好像开放」。",finding:"班长只是听说开放",key:false},
+        {icon:"📷",title:"公告照片",tag:"时间",content:"那张公告照片是上周拍的，不是本周。",finding:"公告照片是上周的",key:false},
+        {icon:"🧑‍🏫",title:"老师回复",tag:"来源",content:"老师回复：还没最终确定，确定后会通知。",finding:"老师说尚未确定",key:true}
+      ],
+      sources:[{name:"群消息",claim:"周末正常开放"},{name:"学校官网",claim:"周末闭馆维护"},{name:"老师回复",claim:"还没最终确定"}],
+      analysis:{prompt:"哪两方说法互相矛盾？",options:[{text:"群消息与学校官网",ok:true},{text:"班长说法与同学评论",ok:false},{text:"公告照片与朋友圈",ok:false}],explain:"官网和老师都比群消息更可靠，而且说法不一致。"},
+      verdict:"目前只有听说和旧公告，可靠信息显示本周末闭馆或待定。", correctType:"证据不足",
+      method:"来源互相矛盾时，以官方最新发布为准；没确定就先别传播。",
+      tune:"「好像」「听说」不是证据，要先确认再分享。"
+    },
+    {
+      id:"c06", type:"未经证实的校园传闻", title:"年级同学被保送",
+      bg:"群里传言某同学被保送，说得有鼻子有眼。",
+      msg:"听说我们年级小李直接保送了，是真的！别外传！",
+      clues:[
+        {icon:"📋",title:"学校公示",tag:"证据",content:"学校官网和公告栏都没有相关公示。",finding:"没有任何学校公示",key:true},
+        {icon:"🗣",title:"转述来源",tag:"来源",content:"转发者说「听别人说的」，问不出是谁讲的。",finding:"来源只是道听途说",key:true},
+        {icon:"🙋",title:"当事人",tag:"来源",content:"当事人本人没有回应过这件事。",finding:"当事人未确认",key:false},
+        {icon:"📄",title:"官方名单",tag:"证据",content:"教育部门公布的名单里没有这个名字。",finding:"官方名单中没有",key:false}
+      ],
+      sources:[{name:"群聊转述",claim:"听说被保送"},{name:"学校公示",claim:"没有相关公示"},{name:"官方名单",claim:"没有这个名字"}],
+      analysis:{prompt:"这条消息最大的问题是什么？",options:[{text:"只有转述，没有官方公示",ok:true},{text:"当事人太低调",ok:false},{text:"群里人太少",ok:false}],explain:"没有任何一方能提供可靠出处，只是口口相传。"},
+      verdict:"这是未经证实的校园传闻，不能当成事实传播。", correctType:"证据不足",
+      method:"区分「听说」和「有证据」：没有公示或当事人确认，就先停一停。",
+      tune:"「别外传」反而常常让消息传得更快。"
+    },
+    {
+      id:"c07", type:"伪造的聊天记录截图", title:"考试取消了",
+      bg:"有人发聊天截图，说老师宣布取消明天的考试。",
+      msg:"刚刚老师在群里说：明天考试取消了！",
+      clues:[
+        {icon:"🖼",title:"截图本身",tag:"图片",content:"头像和昵称都很模糊，聊天截图可以被修改。",finding:"截图模糊且可被篡改",key:false},
+        {icon:"👩‍🏫",title:"班主任通知",tag:"来源",content:"班主任在同一时间另发通知：考试照常进行。",finding:"班主任通知考试照常",key:true},
+        {icon:"👥",title:"同学反馈",tag:"来源",content:"班里其他同学都说没收到这条消息。",finding:"其他同学没有收到",key:true},
+        {icon:"🕒",title:"截图时间",tag:"时间",content:"截图没有显示具体日期，只露出一句文字。",finding:"截图缺少完整时间信息",key:false}
+      ],
+      sources:[{name:"聊天截图",claim:"说考试取消"},{name:"班主任通知",claim:"考试照常进行"},{name:"同学反馈",claim:"没人收到这消息"}],
+      analysis:{prompt:"哪两条信息最能推翻截图？",options:[{text:"班主任通知和同学反馈",ok:true},{text:"截图和同学评论",ok:false},{text:"头像模糊和时间缺失",ok:false}],explain:"当事人本人的发布和其他同学的反馈都比截图可靠。"},
+      verdict:"这张聊天截图不可信，考试照常进行。", correctType:"误导",
+      method:"聊天截图很容易伪造，重要通知要看本人或官方渠道的发布。",
+      tune:"截图不等于证据，尤其是没有上下文的截图。"
+    },
+    {
+      id:"c08", type:"断章取义的短视频", title:"老师批评学生",
+      bg:"一段15秒短视频在群里疯传，配文说老师当众训学生。",
+      msg:"老师居然当众这样批评学生！视频为证！",
+      clues:[
+        {icon:"🎬",title:"视频开头",tag:"内容",content:"完整视频前面是学生先向老师求助。",finding:"被剪掉了事情的前因",key:true},
+        {icon:"🎬",title:"视频结尾",tag:"内容",content:"后面老师向学生道歉，这一段被剪掉了。",finding:"后半段道歉被剪掉",key:true},
+        {icon:"✂️",title:"发布者",tag:"来源",content:"发布者只保留了冲突最激烈的15秒。",finding:"发布者刻意剪辑片段",key:false},
+        {icon:"🏫",title:"学校说明",tag:"来源",content:"学校说明双方已经沟通并和好。",finding:"学校说明与视频配文不同",key:false}
+      ],
+      sources:[{name:"短视频片段",claim:"老师当众批评学生"},{name:"完整视频",claim:"前面求助，后面道歉"},{name:"学校说明",claim:"双方已沟通"}],
+      analysis:{prompt:"这段视频最主要的问题是什么？",options:[{text:"只有片段，缺少完整上下文",ok:true},{text:"视频画质不好",ok:false},{text:"同学转发太多",ok:false}],explain:"片段本身是真的，但前后被剪掉，意思完全变了。"},
+      verdict:"视频本身是真的，但被断章取义，遗漏了重要前后文。", correctType:"部分真实",
+      method:"短视频要看完整上下文；被剪掉的片段可能改变整件事的意思。",
+      tune:"看到「为证」二字，先问一句：这是完整的吗？"
+    },
+    {
+      id:"c09", type:"缺少证据的热门消息", title:"网红要来学校",
+      bg:"一条消息被转发上万次，说某网红下周要来学校。",
+      msg:"转发10万+！某知名网红下周要来我们学校，速转！",
+      clues:[
+        {icon:"🔁",title:"转发数量",tag:"来源",content:"转发量很高，但找不到最早发布者。",finding:"转发量高不等于可信",key:false},
+        {icon:"📨",title:"邀请函",tag:"证据",content:"没有任何学校发布的邀请函或公告。",finding:"没有官方邀请信息",key:true},
+        {icon:"🖼",title:"配图",tag:"图片",content:"配图来自另一个城市的商业活动。",finding:"配图来自别的活动",key:true},
+        {icon:"📣",title:"最早账号",tag:"来源",content:"最早发布的是一个娱乐营销号。",finding:"源头是营销账号",key:false},
+        {icon:"🏫",title:"学校回应",tag:"来源",content:"学校表示没有接到相关安排。",finding:"学校没有相关安排",key:false}
+      ],
+      sources:[{name:"转发文案",claim:"网红下周来校"},{name:"配图出处",claim:"来自外地商业活动"},{name:"学校回应",claim:"没有相关安排"}],
+      analysis:{prompt:"这条热门消息最缺什么？",options:[{text:"可靠的官方证据",ok:true},{text:"更多点赞",ok:false},{text:"更长的文案",ok:false}],explain:"转发量不能代替证据，学校也没有任何安排。"},
+      verdict:"消息流传很广，但缺乏可靠证据，不能当成事实。", correctType:"证据不足",
+      method:"转发量不是证据。越是刷屏的消息，越要找源头和官方确认。",
+      tune:"别让「大家都在转」替你做判断。"
+    },
+    {
+      id:"c10", type:"AI生成图片被误认为真实", title:"校园神秘生物",
+      bg:"一张「校园出现神秘生物」的照片在群里传开，很多人说这是真的。",
+      msg:"快看！有人在我们学校拍到神秘生物，照片绝对真实！",
+      clues:[
+        {icon:"🖐",title:"图片细节",tag:"图片",content:"图中手指数量和影子方向都不自然。",finding:"图片细节不符合现实",key:true},
+        {icon:"📍",title:"拍摄信息",tag:"图片",content:"图片没有拍摄地点、时间等任何信息。",finding:"没有拍摄信息",key:false},
+        {icon:"🔍",title:"原始出处",tag:"证据",content:"全网找不到这张照片的原始发布记录。",finding:"找不到原始出处",key:true},
+        {icon:"🎨",title:"老师判断",tag:"来源",content:"美术老师说这张图有AI生成的痕迹。",finding:"有AI生成痕迹",key:false},
+        {icon:"👀",title:"目击者",tag:"来源",content:"同学们都说没有亲眼见过。",finding:"没有目击者证实",key:false}
+      ],
+      sources:[{name:"网传照片",claim:"声称是实拍"},{name:"美术老师",claim:"有AI生成痕迹"},{name:"同学反馈",claim:"没人亲眼见过"}],
+      analysis:{prompt:"为什么不能把这张照片当成真实照片？",options:[{text:"细节异常且找不到原始出处",ok:true},{text:"照片颜色不好看",ok:false},{text:"同学转发太少",ok:false}],explain:"没有出处、细节异常，还有AI痕迹，不能当实拍证据。"},
+      verdict:"这很可能是AI生成或后期处理的图片，不能当作真实照片。", correctType:"误导",
+      method:"「看起来像真的」不是证据。看细节、查出处，警惕AI生成图片。",
+      tune:"图片时代，眼见不一定为实。"
+    },
+    {
+      id:"c11", type:"大量重复转发", title:"转发领福利",
+      bg:"一条「转发领福利」的消息在群里刷屏，还要求拉人。",
+      msg:"转发这条消息拉10个人，就能领取学习大礼包！",
+      clues:[
+        {icon:"👥",title:"转发要求",tag:"内容",content:"文案要求拉满10人才能领取。",finding:"要求诱导拉人",key:true},
+        {icon:"🔗",title:"链接",tag:"证据",content:"链接是短网址，看不到主办方是谁。",finding:"链接来源不明",key:true},
+        {icon:"🏢",title:"主办方",tag:"证据",content:"全文没有主办单位名称和联系方式。",finding:"没有主办方信息",key:false},
+        {icon:"⚠️",title:"反馈",tag:"来源",content:"有人反映点开后账号出现异常。",finding:"已有异常反馈",key:true},
+        {icon:"🔁",title:"转发量",tag:"来源",content:"刷屏只是因为大家都被要求转发。",finding:"刷屏来自诱导转发",key:false}
+      ],
+      sources:[{name:"群消息",claim:"拉10人领礼包"},{name:"短链接",claim:"看不到主办方"},{name:"用户反馈",claim:"账号出现异常"}],
+      analysis:{prompt:"这条消息最可疑的地方是什么？",options:[{text:"诱导拉人且没有主办方",ok:true},{text:"文案字号太小",ok:false},{text:"发在晚上",ok:false}],explain:"典型的诱导分享，还查不到主办方，不能点链接。"},
+      verdict:"这是典型的诱导分享消息，不要点击或拉人转发。", correctType:"误导",
+      method:"看到「拉人」「限时领取」先停一停；查不到主办方就不要点链接。",
+      tune:"转发量是被人制造出来的，不是消息可信的证明。"
+    },
+    {
+      id:"c12", type:"部分真实但包含误导", title:"状元出自培训班",
+      bg:"培训班发帖子说，本校中考状元出自他们的辅导班。",
+      msg:"恭喜！我校中考状元出自本机构，选择我们就是选择成功！",
+      clues:[
+        {icon:"🎓",title:"状元身份",tag:"内容",content:"状元确实是本校学生，这一点是真的。",finding:"状元身份属实",key:false},
+        {icon:"🏢",title:"培训班关系",tag:"证据",content:"没有任何证据显示他上过这个培训班。",finding:"没有证据证明培训关系",key:true},
+        {icon:"🖼",title:"配图",tag:"图片",content:"照片里的机构标志是发帖时后加上去的。",finding:"机构标志是后加的",key:true},
+        {icon:"📋",title:"学校公示",tag:"证据",content:"学校公示里只写了学生成绩，没提培训机构。",finding:"学校公示未提培训班",key:false},
+        {icon:"📣",title:"发帖账号",tag:"来源",content:"发帖人正是这家培训机构自己。",finding:"发布者是利益相关方",key:false}
+      ],
+      sources:[{name:"培训班帖子",claim:"状元出自本机构"},{name:"学校公示",claim:"只写成绩，未提机构"},{name:"状元信息",claim:"身份属实"}],
+      analysis:{prompt:"这条消息为什么特别容易骗人？",options:[{text:"部分真实，但关键关系没有证据",ok:true},{text:"字太多",ok:false},{text:"发在朋友圈",ok:false}],explain:"真的是身份，骗人的是「出自该培训班」这个没有证据的关系。"},
+      verdict:"状元的身份是真的，但「出自该培训班」没有证据，属于误导。", correctType:"部分真实",
+      method:"部分真实的消息最容易骗人。把每个细节拆开，分别找证据。",
+      tune:"不要把「有一句真的」当成「整条都可信」。"
+    },
+    {
+      id:"c13", type:"可靠信息也需要核实", title:"运动会延期",
+      bg:"班主任转发学校官方通知，说运动会因雨延期。",
+      msg:"因天气原因，原定本周三的运动会延期至下周一，具体安排见学校官网通知。",
+      clues:[
+        {icon:"✅",title:"发布账号",tag:"来源",content:"来自学校官方公众号，账号有认证标识。",finding:"来自有认证的官方账号",key:true},
+        {icon:"🕒",title:"发布时间",tag:"时间",content:"发布时间是昨天16:30，属于正常工作时间。",finding:"发布时间正常",key:false},
+        {icon:"🌐",title:"官网通知",tag:"证据",content:"学校官网发布了内容相同的通知。",finding:"官网有同一份通知",key:true},
+        {icon:"👩‍🏫",title:"班主任",tag:"来源",content:"班主任在群里确认了延期安排。",finding:"班主任已确认",key:false},
+        {icon:"📅",title:"具体信息",tag:"内容",content:"通知写明了新日期和联系人，信息完整。",finding:"写明日期和联系人",key:false}
+      ],
+      sources:[{name:"官方公众号",claim:"运动会延期至下周一"},{name:"学校官网",claim:"同一份通知"},{name:"班主任",claim:"确认延期"}],
+      analysis:{prompt:"为什么说这条消息比较可信？",options:[{text:"官方账号与官网通知内容一致",ok:true},{text:"转发的人很多",ok:false},{text:"文案写得客气",ok:false}],explain:"认证账号、官网、班主任三方一致，证据充分。"},
+      verdict:"这条通知来自官方渠道，多个来源一致，基本可信。", correctType:"可信",
+      method:"可信也要讲依据：看认证、看时间、看多个可靠来源是否一致。",
+      tune:"学会核实，也包括在证据充分时相信可靠消息。"
+    }
+  ];
+
+  /* 第一关小型题库：只更换群聊内容，核查方法保持一致 */
+  var L1_CASES = [
+    { id:"l1a", chat:[
+      {avatar:"🧑‍🎓",who:"小明",text:"早！今天第一节数学课，别忘了带尺子 📐"},
+      {avatar:"👤",who:"快乐小精灵",text:"紧急！听说学校明天突然停课，大家赶快转发！",rumor:true,flag:"催促转发"},
+      {avatar:"👧",who:"小红",text:"我表姐说她们学校也停课了，不会是真的吧？"},
+      {avatar:"🧑‍🎓",who:"小刚",text:"我差点就转到家族群了……"}
+    ]},
+    { id:"l1b", chat:[
+      {avatar:"👩",who:"学习委员",text:"今天的作业已经发在群里啦 📚"},
+      {avatar:"👤",who:"消息小助手",text:"通知：明天全校改为线上上课，请把这条消息转给所有同学！",rumor:true,flag:"催促转发"},
+      {avatar:"🧑",who:"小宇",text:"真的假的？我还没收到老师通知。"},
+      {avatar:"👧",who:"小敏",text:"先别转，等老师确认一下吧。"}
+    ]},
+    { id:"l1c", chat:[
+      {avatar:"🧑‍🎓",who:"班长",text:"明天体检，记得带好学生证。"},
+      {avatar:"👤",who:"福利小精灵",text:"学校免费发学习平板！扫码填信息马上领取，名额有限快转发！",rumor:true,flag:"催促转发"},
+      {avatar:"👧",who:"小雨",text:"要填手机号和地址诶，感觉不太对。"},
+      {avatar:"🧑",who:"小航",text:"我先问问班主任。"}
+    ]}
+  ];
+
+  /* 第四关专用案例：网络谣言治理 */
+  CASES.push(
+    {
+      id:"c14", type:"网络谣言治理", title:"停课消息刷屏",
+      bg:"一条关于停课的消息在几个班级群里同时刷屏，很多人已经转发到家族群。",
+      msg:"紧急通知：明天全校停课！看到的人马上转到所有群，越多人知道越好！",
+      clues:[
+        {icon:"🔎",title:"发布账号",tag:"来源",content:"最早发布的是一个叫「紧急通知号」的陌生账号。",finding:"源头是陌生账号",key:true},
+        {icon:"🏫",title:"学校官网",tag:"证据",content:"学校官网和公众号都没有停课通知。",finding:"官方渠道查无通知",key:true},
+        {icon:"👩‍🏫",title:"班主任",tag:"来源",content:"班主任在群里说：明天正常到校，不要转发谣言。",finding:"班主任确认正常上课",key:true},
+        {icon:"🔁",title:"转发量",tag:"传播",content:"转发量很高，但都是互相复制同一段文字。",finding:"刷屏来自重复转发",key:false},
+        {icon:"📢",title:"辟谣消息",tag:"证据",content:"学校官微已经发布辟谣，说明消息不实。",finding:"已有官方辟谣",key:true}
+      ],
+      sources:[{name:"群内刷屏",claim:"明天全校停课"},{name:"学校官网",claim:"没有停课通知"},{name:"班主任",claim:"正常到校"}],
+      analysis:{prompt:"哪两方信息最能说明这是谣言？",options:[{text:"学校官网和班主任的说法",ok:true},{text:"转发量和群消息",ok:false},{text:"家族群的转发",ok:false}],explain:"官方和班主任说法一致，且已有辟谣。"},
+      verdict:"这条停课消息是谣言，越转发影响越大。", correctType:"误导",
+      method:"遇到刷屏消息，先看官方和当事人说法；确认是谣言后，用辟谣链接澄清。",
+      tune:"个人不转发、平台快处置、权威快辟谣、大家协同，才能止谣。",
+      govExplain:"个人核实能减少传播；平台举报能让谣言下架；权威澄清提供可信依据；多方协同才能快速止谣。"
+    },
+    {
+      id:"c15", type:"网络谣言治理", title:"AI图片刷屏",
+      bg:"一张声称拍到校园异常现象的图片被大量转发，配文说事情就发生在本地。",
+      msg:"快看！这张照片绝对真实，看到的人赶紧转发提醒朋友！",
+      clues:[
+        {icon:"🖐",title:"图片细节",tag:"图片",content:"图片里影子方向不一致，手指也不自然。",finding:"图片细节不符合现实",key:true},
+        {icon:"🔍",title:"原始出处",tag:"证据",content:"全网找不到这张照片最早的发布记录。",finding:"找不到原始出处",key:true},
+        {icon:"🏫",title:"学校回应",tag:"来源",content:"学校表示没有发生这件事，也没有相关活动。",finding:"学校已否认",key:true},
+        {icon:"👀",title:"目击者",tag:"来源",content:"同学们都说没有亲眼见过。",finding:"没有目击者证实",key:false},
+        {icon:"🔁",title:"传播方式",tag:"传播",content:"文案反复要求「快转发」，推动刷屏。",finding:"文案诱导转发",key:false}
+      ],
+      sources:[{name:"网传图片",claim:"声称本地实拍"},{name:"学校回应",claim:"没有这件事"},{name:"同学反馈",claim:"没人亲眼见过"}],
+      analysis:{prompt:"为什么不能把这张图当成真实照片？",options:[{text:"细节异常且找不到原始出处",ok:true},{text:"图片颜色鲜艳",ok:false},{text:"转发的人多",ok:false}],explain:"没有出处、细节异常，还有诱导转发的话术。"},
+      verdict:"图片大概率是AI生成或处理过的，不能当作真实证据。", correctType:"误导",
+      method:"看到「照片为证」先查出处；AI图片不能当证据，发现谣言要举报并澄清。",
+      tune:"平台标记AI内容、权威及时辟谣、个人不盲转，三者一起才有效。",
+      govExplain:"平台标注AI生成能减少误判；权威机构及时辟谣；个人核实后再分享；多方配合才能治理谣言。"
+    }
+  );
+
+  var L2_POOL = ["c02","c03","c04","c07","c10","c11","c13"];
+  var L3_POOL = ["c01","c05","c06","c08","c09","c12"];
+  var L4_POOL = ["c14","c15"];
+  var CLASSIFY = {
+    c01:{prompt:"下面哪一条属于「未经证实的说法」？",options:[{text:"有人说这是学校内部消息（没有出处）",ok:true},{text:"学校官网没有研学安排",ok:false},{text:"收款方是个人二维码",ok:false}],explain:"「内部消息」没有可靠出处，属于未经证实的说法。"},
+    c05:{prompt:"下面哪一条只是「观点或听说」，不是事实？",options:[{text:"班长说好像开放（只是听说）",ok:true},{text:"学校官网写明周末闭馆",ok:false},{text:"老师说还没最终确定",ok:false}],explain:"「好像开放」是听说，不能当成事实。"},
+    c06:{prompt:"哪一条属于未经证实的说法？",options:[{text:"转发者说听别人说的",ok:true},{text:"学校官网没有公示",ok:false},{text:"官方名单没有名字",ok:false}],explain:"道听途说不是证据，不能当事实。"},
+    c08:{prompt:"哪一条是根据片段得出的观点，不是完整事实？",options:[{text:"配文说老师当众批评学生（只看15秒）",ok:true},{text:"完整视频前面是学生求助",ok:false},{text:"后面老师道歉被剪掉",ok:false}],explain:"只看片段下的结论是观点，完整视频才是事实。"},
+    c09:{prompt:"哪一条属于没有证据的推断？",options:[{text:"转发10万+所以一定是真的",ok:true},{text:"学校表示没有相关安排",ok:false},{text:"配图来自别的活动",ok:false}],explain:"转发量推不出真实性，这是没有证据的推断。"},
+    c12:{prompt:"哪一条属于未经证实的说法？",options:[{text:"状元出自该培训班（没有证据的关系）",ok:true},{text:"状元确实是本校学生",ok:false},{text:"学校公示未提培训机构",ok:false}],explain:"身份是真的，但培训关系是机构自己说的，没有证据。"}
+  };
+  var ACTIONS_GOV = [
+    {text:"自己也赶紧转发，提醒大家注意",pts:0,good:false,fb:"盲目转发会让谣言扩散得更快。"},
+    {text:"先核实，确认后只在班级群发一条澄清",pts:15,good:true,fb:"个人核实后再澄清，能减少身边人的误信。"},
+    {text:"不转发，向老师和平台举报，并附上官方辟谣链接",pts:25,good:true,fb:"把线索交给平台和权威渠道，才能从源头止谣。"},
+    {text:"等别人处理，自己什么都不做",pts:5,good:false,fb:"不传播是对的，但把证据交给可靠渠道会更有帮助。"}
+  ];
+
+  var ACTIONS = [
+    {text:"立刻转发到班级群和朋友圈",pts:0,good:false,fb:"直接转发可能让不确定的信息扩散得更快。"},
+    {text:"先向老师或官方渠道核实，再决定是否分享",pts:15,good:true,fb:"先核实再分享，是负责任的做法。"},
+    {text:"不转发，并提醒同学这条消息还没有核实",pts:25,good:true,fb:"你不传播未经证实的信息，还提醒了别人，很棒。"}
+  ];
+  var STORE_KEY = "zjxxdt_case_round_v1";
+  var l2 = null;
+  function shuffle(arr){
+    var a = arr.slice();
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+    return a;
+  }
+  function readStore(){
+    try{ var o = JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); return o && typeof o === "object" ? o : {}; }
+    catch(e){ return {}; }
+  }
+  function writeStore(o){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(o)); }catch(e){} }
+  function casesFromIds(ids){ return CASES.filter(function(c){ return ids.indexOf(c.id)>=0; }); }
+  function drawCaseForLevel(level){
+    var pool;
+    if(level === 1) pool = L1_CASES;
+    else if(level === 2) pool = casesFromIds(L2_POOL);
+    else if(level === 3) pool = casesFromIds(L3_POOL);
+    else pool = casesFromIds(L4_POOL);
+    var fresh = pool.filter(function(c){ return usedCaseIds.indexOf(c.id) < 0; });
+    if(!fresh.length) fresh = pool;
+    var pick = fresh[Math.floor(Math.random()*fresh.length)];
+    usedCaseIds.push(pick.id);
+    return pick;
+  }
+  function renderL1Case(c){
+    byId("l1Chat").innerHTML = "<div class='system'>今天 08:47 — 08:56</div>" + c.chat.map(function(m){
+      return "<div class='msg" + (m.rumor ? " rumor" : "") + "'><div class='avatar'>" + m.avatar +
+        "</div><div class='bubble'><span class='who'>" + m.who + "</span>" +
+        (m.flag ? "<span class='flag'>" + m.flag + "</span>" : "") + m.text + "</div></div>";
+    }).join("");
+  }
+  function renderMap(){
+    var names = ["初级侦探 · 真假消息初判断","线索调查员 · 寻找信息证据","高级侦探 · 复杂信息调查","终极任务 · 负责任的数字公民"];
+    var subs = ["简单：初判一条消息，学会停看查证","中等：点击线索，找出证据","较难：比较多个来源，区分事实与说法","最高：综合判断，作出负责任的回应"];
+    var done = progress.completed.filter(Boolean).length;
+    byId("mapProgressText").textContent = done + " / 4 关";
+    byId("mapProgressFill").style.width = (done/4*100) + "%";
+    byId("levelMap").innerHTML = names.map(function(n,i){
+      var unlocked = (i+1) <= progress.unlocked;
+      var completed = progress.completed[i];
+      var cls = "level-card" + (unlocked ? "" : " locked") + (completed ? " completed" : "");
+      var stateText = completed ? "✓ 已通关" : unlocked ? (i+1 === progress.unlocked ? "可挑战" : "已解锁") : "🔒 未解锁";
+      return "<button class='" + cls + "' data-level='" + (i+1) + "'" + (unlocked ? "" : " disabled") + ">" +
+        "<div class='level-num'>" + (i+1) + "</div><div class='level-info'><b>第" + (i+1) + "关 · " + n +
+        "</b><span>" + subs[i] + "</span></div><div class='level-state'>" + stateText + "</div></button>";
+    }).join("");
+    document.querySelectorAll("#levelMap .level-card").forEach(function(card){
+      card.addEventListener("click", function(){
+        if(card.classList.contains("locked")) return;
+        startLevel(Number(card.getAttribute("data-level")));
+      });
+    });
+  }
+  function completeLevel(n){
+    progress.completed[n-1] = true;
+    if(n < LEVEL_TOTAL && progress.unlocked < n+1) progress.unlocked = n+1;
+  }
+  function renderBrief(){
+    var c = l2.case;
+    byId("l2CaseCard").innerHTML = "<span class='case-type'>模拟情境 · " + c.type + "</span>" +
+      "<div class='case-block'><b>事件背景：</b>" + c.bg + "</div>" +
+      "<div class='case-block'><b>你看到这条消息：</b></div>" +
+      "<div class='case-msg'>「" + c.msg + "」</div>" +
+      "<div class='hintline' style='margin-top:10px;'>案例编号 " + c.id.toUpperCase() + " · 全部为虚构教学案例，不对应真实人物或事件</div>";
+  }
+  function renderClues(){
+    var c = l2.case;
+    byId("l2ClueList").innerHTML = c.clues.map(function(cl,i){
+      return "<button class='clue2' data-i='" + i + "'><div class='clue2-head'><div class='clue2-icon'>" + cl.icon +
+        "</div><div><div class='clue2-title'>" + cl.title + "</div><div class='clue2-tag'>" + cl.tag +
+        "</div></div><div class='clue2-state'>点击查看</div></div><div class='clue2-detail'>" + cl.content +
+        "<span class='clue2-finding'>记录：" + cl.finding + "</span></div></button>";
+    }).join("");
+    byId("l2NoteList").innerHTML = c.clues.map(function(cl,i){
+      return "<div class='note-row' id='l2note" + i + "'><span class='dot'>?</span>" + cl.title + "：待核查</div>";
+    }).join("");
+    byId("l2FoundCount").textContent = "（0）";
+    byId("l2ClueHint").textContent = "至少查看 3 条线索，才能继续分析。";
+    byId("l2ToAnalysis").disabled = true;
+    document.querySelectorAll("#l2ClueList .clue2").forEach(function(card){
+      card.addEventListener("click", function(){
+        var i = Number(card.getAttribute("data-i"));
+        card.classList.toggle("open");
+        if(!l2.clueFound[i]){
+          l2.clueFound[i] = true; l2.clueCount++;
+          addScore(2);
+          card.classList.add("found");
+          card.querySelector(".clue2-state").textContent = "✓ 已记录";
+          var row = byId("l2note" + i);
+          row.classList.add("done");
+          row.innerHTML = "<span class='dot'>✓</span>" + c.clues[i].title + "：" + c.clues[i].finding;
+          byId("l2FoundCount").textContent = "（" + l2.clueCount + "）";
+          if(l2.clueCount >= 3){
+            byId("l2ToAnalysis").disabled = false;
+            byId("l2ClueHint").textContent = "线索够用了，也可以全部看完再走。";
+          }
+        }
+      });
+    });
+  }
+  function renderAnalysis(){
+    var c = l2.case;
+    var data = (currentLevel === 3 && CLASSIFY[c.id]) ? CLASSIFY[c.id] : c.analysis;
+    l2.analysisData = data;
+    l2.attempt = 0;
+    byId("l2Sources").innerHTML = c.sources.map(function(s){
+      return "<div class='source-row'><div class='source-name'>" + s.name + "</div><div class='source-claim'>" + s.claim + "</div></div>";
+    }).join("");
+    byId("l2AnalysisPrompt").textContent = data.prompt;
+    var opts = shuffle(data.options);
+    byId("l2AnalysisOpts").innerHTML = opts.map(function(o,i){
+      return "<button class='opt2' data-ok='" + (o.ok?"true":"false") + "'>" + String.fromCharCode(65+i) + " " + o.text + "</button>";
+    }).join("");
+    byId("l2AnalysisFb").hidden = true;
+    byId("l2AnalysisKnowledge").hidden = true;
+    byId("l2ToJudge").disabled = true;
+    document.querySelectorAll("#l2AnalysisOpts .opt2").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if(l2.analysisAnswered) return;
+        l2.attempt++;
+        var ok = btn.getAttribute("data-ok") === "true";
+        var all = document.querySelectorAll("#l2AnalysisOpts .opt2");
+        var fb = byId("l2AnalysisFb");
+        if(ok){
+          l2.analysisAnswered = true; l2.analysisOk = true;
+          for(var i=0;i<all.length;i++) all[i].disabled = true;
+          btn.classList.add("right");
+          addScore(l2.attempt === 1 ? 15 : 8);
+          fb.hidden = false;
+          fb.className = "tool-feedback good";
+          fb.innerHTML = "<b>✅ 答对了，" + (l2.attempt === 1 ? "+15 分" : "重新尝试后 +8 分") + "。</b><br>" + data.explain;
+          byId("l2AnalysisKnowledge").hidden = false;
+          byId("l2AnalysisKnowledge").innerHTML = "<b>📌 这类题的关键</b>比较不同说法时，优先相信有认证、有原始出处的来源。";
+          byId("l2ToJudge").disabled = false;
+          return;
+        }
+        btn.classList.add("wrong");
+        stats.wrongAnalysis++;
+        fb.hidden = false;
+        fb.className = "tool-feedback warn";
+        if(l2.attempt === 1){
+          fb.innerHTML = "<b>再想想，你还有一次机会。</b><br>提示：优先找有认证、有原始出处的来源，再看谁和谁说法矛盾。";
+          shakeOpts("#l2AnalysisOpts .opt2");
+        } else {
+          l2.analysisAnswered = true;
+          for(var k=0;k<all.length;k++){
+            all[k].disabled = true;
+            if(all[k].getAttribute("data-ok") === "true") all[k].classList.add("right");
+          }
+          fb.innerHTML = "<b>这次先记下正确答案（标绿项），继续往下走。</b><br>" + data.explain;
+          byId("l2AnalysisKnowledge").hidden = false;
+          byId("l2AnalysisKnowledge").innerHTML = "<b>📌 这类题的关键</b>比较不同说法时，优先相信有认证、有原始出处的来源。";
+          byId("l2ToJudge").disabled = false;
+        }
+      });
+    });
+  }
+  function renderJudge(){
+    var c = l2.case;
+    var types = shuffle(["可信","误导","证据不足","部分真实"]);
+    byId("l2JudgeOpts").innerHTML = types.map(function(t,i){
+      return "<button class='opt2' data-type='" + t + "'>" + String.fromCharCode(65+i) + " " + TYPE_LABEL[t] + "</button>";
+    }).join("");
+    byId("l2EvidenceOpts").innerHTML = c.clues.map(function(cl,i){
+      return "<button class='opt2' data-ev='" + i + "'>" + cl.finding + "</button>";
+    }).join("");
+    byId("l2JudgeFb").hidden = true;
+    byId("l2JudgeSubmit").disabled = false;
+    document.querySelectorAll("#l2JudgeOpts .opt2").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        document.querySelectorAll("#l2JudgeOpts .opt2").forEach(function(b){ b.classList.remove("selected"); });
+        btn.classList.add("selected");
+        l2.judgment = btn.getAttribute("data-type");
+      });
+    });
+    document.querySelectorAll("#l2EvidenceOpts .opt2").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var i = btn.getAttribute("data-ev");
+        l2.evidence[i] = !l2.evidence[i];
+        btn.classList.toggle("selected", !!l2.evidence[i]);
+      });
+    });
+  }
+  function renderAction(){
+    var acts = shuffle(currentLevel === 4 ? ACTIONS_GOV : ACTIONS);
+    l2.actionOpts = acts;
+    byId("l2ActionOpts").innerHTML = acts.map(function(a,i){
+      return "<button class='opt2' data-i='" + i + "'>" + String.fromCharCode(65+i) + " " + a.text + "</button>";
+    }).join("");
+    byId("l2ActionFb").hidden = true;
+    byId("l2ActionSubmit").disabled = false;
+    document.querySelectorAll("#l2ActionOpts .opt2").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        document.querySelectorAll("#l2ActionOpts .opt2").forEach(function(b){ b.classList.remove("selected"); });
+        btn.classList.add("selected");
+        l2.action = Number(btn.getAttribute("data-i"));
+      });
+    });
+  }
+  function buildReport(){
+    var c = l2.case;
+    var keyFindings = c.clues.filter(function(x){ return x.key; }).map(function(x){ return x.finding; });
+    var pickedFindings = c.clues.filter(function(x,i){ return x.key && l2.evidence[i]; }).map(function(x){ return x.finding; });
+    var missed = keyFindings.filter(function(f){ return pickedFindings.indexOf(f)<0; });
+    var judgeText = l2.judgment === c.correctType
+      ? "你的判断「" + TYPE_LABEL[c.correctType] + "」与证据一致。"
+      : "你选的是「" + TYPE_LABEL[l2.judgment] + "」，更准确的判断是「" + TYPE_LABEL[c.correctType] + "」。第一次判断有偏差不会扣掉你认真查线索得到的积分。";
+    var analysisText = l2.analysisOk ? "来源对比做对了，你找到了说法矛盾或不足的地方。" : "来源对比这次没选对，正确答案已经在分析中标出。";
+    var evidenceHtml = pickedFindings.length
+      ? "<ul>" + pickedFindings.map(function(f){ return "<li>" + f + "</li>"; }).join("") + "</ul>"
+      : "这次没有勾中关键证据，别灰心。回到线索卡再看一遍，就能发现它们。";
+    var missHtml = missed.length ? "<br><b>下次留意：</b>" + missed.join("、") : "";
+    var levelNames = ["","初级侦探","线索调查员","高级侦探","终极任务"];
+    var govHtml = (currentLevel === 4 && c.govExplain)
+      ? "<div class='report-block method'><b>责任分工：</b>" + c.govExplain + "</div>" : "";
+    byId("l2ResultTitle").textContent = "第" + currentLevel + "关 · " + c.title + " 结案";
+    byId("l2ResultEyebrow").textContent = "任务报告 · " + levelNames[currentLevel];
+    byId("toMap2Btn").textContent = currentLevel === LEVEL_TOTAL ? "完成四关，查看通关报告 →" : "完成本关，返回关卡地图 →";
+    byId("l2Report").innerHTML =
+      "<div class='unlock-banner'><div class='unlock-icon'>🕵️</div><div><b>第" + currentLevel + "关通关 · " + levelNames[currentLevel] + "</b><div class='sub' style='margin:2px 0 0;'>案件 " + c.id.toUpperCase() + " 已归档，积分已累计</div></div></div>" +
+      "<div class='report-block'><b>调查结果：</b>" + c.verdict + "</div>" +
+      "<div class='report-block good'><b>你找到的关键证据：</b>" + evidenceHtml + "</div>" +
+      "<div class='report-block tune'><b>判断核对：</b>" + judgeText + "<br>" + analysisText + missHtml + "</div>" +
+      "<div class='report-block method'><b>这次学到的方法：</b>" + c.method + "<br><span style='color:var(--muted)'>" + c.tune + "</span></div>" + govHtml;
+  }
+  function setFlowLabels(){
+    var lv = currentLevel;
+    var names = ["","初级侦探","线索调查员","高级侦探","终极任务"];
+    byId("l2BriefEyebrow").textContent = "LEVEL " + lv + " · " + names[lv];
+    byId("l2CluesEyebrow").textContent = lv === 3 ? "第二步 · 阅读三条来源" : "第二步 · 发现线索";
+    byId("l2AnalysisEyebrow").textContent = lv === 3 ? "第三步 · 区分事实与说法" : "第三步 · 分析证据";
+    byId("l2JudgeEyebrow").textContent = "第四步 · 做出判断";
+    byId("l2ActionEyebrow").textContent = lv === 4 ? "第五步 · 负责任的数字公民" : "第五步 · 负责任地处理";
+  }
+  function resetL1UI(){
+    state.initialJudgment = null; state.initialCorrect = false; state.reasons = {};
+    state.rejudge = null; state.action = null;
+    document.querySelectorAll('[data-group="judge"] .judge,[data-group="rejudge"] .judge,[data-group="action"] .choice,#reasonGrid .reason').forEach(function(b){
+      b.classList.remove("selected","shake");
+    });
+    byId("t1Submit").disabled = false; byId("t3JudgeSubmit").disabled = false; byId("t3ActionSubmit").disabled = false;
+    byId("t1Feedback").hidden = true; byId("t3JudgeFeedback").hidden = true; byId("t3ActionFeedback").hidden = true;
+    byId("actionBlock").hidden = true;
+  }
+  function startCase(){
+    currentCase = drawCaseForLevel(currentLevel);
+    l2 = { case:currentCase, clueFound:{}, clueCount:0, analysisAnswered:false, analysisOk:false,
+      judgment:null, evidence:{}, action:null, actionOpts:[], attempt:0, judgeAttempt:0 };
+    setFlowLabels();
+    renderBrief(); renderClues(); renderAnalysis(); renderJudge(); renderAction();
+    showScreen("screen-l2-brief");
+  }
+  function startLevel(n){
+    if(n < 1 || n > LEVEL_TOTAL) return;
+    if(n > progress.unlocked) return;
+    currentLevel = n;
+    if(n === 1){ resetL1UI(); renderL1Case(drawCaseForLevel(1)); showScreen("screen-t1"); }
+    else startCase();
+  }
+
+  function addScore(n){
+    state.score += n;
+    byId("score").textContent = state.score;
+    var pill = byId("scorePill");
+    pill.classList.remove("pop"); void pill.offsetWidth; pill.classList.add("pop");
+    if(n > 0){
+      var f = document.createElement("div");
+      f.className = "float-score"; f.textContent = "+" + n;
+      var r = pill.getBoundingClientRect();
+      f.style.left = (r.left - 4) + "px"; f.style.top = (r.top + 12) + "px";
+      document.body.appendChild(f);
+      setTimeout(function(){ f.remove(); }, 1000);
+    }
+  }
+  function bindJudge(group, onPick){
+    var list = document.querySelectorAll('[data-group="' + group + '"] button');
+    list.forEach(function(btn){
+      btn.addEventListener("click", function(){
+        list.forEach(function(b){ b.classList.remove("selected"); });
+        btn.classList.add("selected");
+        onPick(btn.getAttribute("data-choice"));
+      });
+    });
+  }
+  function needChoice(group){
+    document.querySelectorAll('[data-group="' + group + '"] button').forEach(function(b){
+      b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+    });
+  }
+
+  /* ---------- 任务一 ---------- */
+  bindJudge("judge", function(v){ state.initialJudgment = v; });
+  document.querySelectorAll("#reasonGrid .reason").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var key = btn.getAttribute("data-reason");
+      state.reasons[key] = !state.reasons[key];
+      btn.classList.toggle("selected", !!state.reasons[key]);
+    });
+  });
+  byId("t1Submit").addEventListener("click", function(){
+    if(!state.initialJudgment){ needChoice("judge"); return; }
+    var pts = 0;
+    state.initialCorrect = (state.initialJudgment === "假");
+    if(state.initialCorrect) pts += 10;
+    if(state.reasons["陌生账号"]) pts += 5;
+    if(state.reasons["催促转发"]) pts += 5;
+    addScore(pts);
+    var msg = pts > 0
+      ? "你的判断有依据，获得 <b>+" + pts + " 分</b>。不过侦探不会只靠直觉——接下来用证据验证它。"
+      : "第一判断已记录。直觉还需要证据检验，马上开始核查。";
+    this.disabled = true;
+    var fb = byId("t1Feedback");
+    fb.className = "feedback info";
+    fb.innerHTML = "<b>📝 第一判断已记录。</b><br>" + msg +
+      "<button class='btn btn-primary mt' id='t1Go'>进入核查工具箱 →</button>";
+    fb.hidden = false;
+    byId("t1Go").addEventListener("click", function(){ showScreen("screen-t2"); });
+  });
+
+  /* ---------- 任务二 ---------- */
+  var explain = {
+    source:"发布者是没有认证的陌生账号，注册时间很短，也没有历史发布。学校官方公众号才是可信来源。",
+    time:"原始消息来自去年，有人把旧消息改成了\"明天\"重新转发。",
+    evidence:"学校官网和教育局网站都没有相关通知，班级群里老师也说以官方通知为准。朋友圈截图找不到原始出处。"
+  };
+  var rightLabel = { source:"B 不可信，没有认证标识", time:"B 是旧消息改了日期重新转发", evidence:"A 学校官网、教育局网站等官方渠道" };
+  var findings = {
+    source:"来源：陌生账号，没有认证",
+    time:"时间：原图是去年的旧消息",
+    evidence:"证据：官方渠道查无通知"
+  };
+  var neutral = { source:"来源：待核查", time:"时间：待核查", evidence:"证据：待核查" };
+
+  byId("channelGrid").querySelectorAll(".channel").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var key = btn.getAttribute("data-channel");
+      if(state.channels[key]) return;
+      state.channels[key] = true;
+      channelCount++;
+      btn.classList.add("checked");
+      var texts = {
+        school:"本学期校历显示正常安排，没有这条通知。",
+        edu:"网站没有发布任何相关通知。",
+        class:"老师昨天说：一切以官方通知为准。",
+        moments:"只有一张转发截图，找不到原始出处。"
+      };
+      var line = document.createElement("div");
+      line.className = "channel-result";
+      line.innerHTML = "<b>" + btn.textContent + "</b>：" + texts[key];
+      byId("channelResults").appendChild(line);
+      byId("channelHint").textContent = channelCount < 2
+        ? "还需查看 " + (2 - channelCount) + " 个渠道。"
+        : "已查看 " + channelCount + " 个渠道，可以回答下面的问题了。";
+    });
+  });
+
+  document.querySelectorAll(".q-options").forEach(function(box){
+    var tool = box.getAttribute("data-tool");
+    box.querySelectorAll(".qbtn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var panel = byId("tool-" + tool);
+        if(panel.getAttribute("data-done")) return;
+        if(tool === "evidence" && channelCount < 2){
+          box.querySelectorAll(".qbtn").forEach(function(b){ b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); });
+          byId("channelHint").textContent = "先点开至少 2 个渠道再回答。";
+          return;
+        }
+        panel.setAttribute("data-done","true");
+        state.tools[tool] = true;
+        toolCount++;
+        box.querySelectorAll(".qbtn").forEach(function(b){ b.disabled = true; });
+        var ok = btn.getAttribute("data-ok") === "true";
+        var fb = panel.querySelector(".tool-feedback");
+        fb.hidden = false;
+        panel.querySelector(".knowledge").hidden = false;
+        panel.querySelector(".tool-status").textContent = "✓ 已核查";
+        panel.querySelector(".tool-status").classList.add("done");
+        panel.classList.add("answered");
+        if(ok){
+          btn.classList.add("right");
+          addScore(15);
+          fb.className = "tool-feedback good";
+          fb.innerHTML = "<b>✅ 核查正确，+15 分。</b><br>" + explain[tool];
+        } else {
+          btn.classList.add("wrong");
+          box.querySelectorAll(".qbtn").forEach(function(b){ if(b.getAttribute("data-ok")==="true") b.classList.add("right"); });
+          addScore(5);
+          fb.className = "tool-feedback warn";
+          fb.innerHTML = "<b>正确答案是：" + rightLabel[tool] + "。</b><br>" + explain[tool] +
+            "<br><span style='color:var(--muted)'>完成了核查，+5 分</span>";
+        }
+        var row = byId("note-" + tool);
+        row.classList.add("done");
+        row.innerHTML = "<span class='dot'>✓</span>" + findings[tool];
+        byId("clueCount").textContent = "（" + toolCount + "/3）";
+        if(toolCount === 3){
+          addScore(10);
+          byId("t2Bonus").hidden = false;
+          byId("t2Next").disabled = false;
+          byId("t2Next").textContent = "进入复核与行动 →";
+        }
+      });
+    });
+  });
+  byId("t2Next").addEventListener("click", function(){ if(toolCount === 3) showScreen("screen-t3"); });
+
+  /* ---------- 任务三 ---------- */
+  bindJudge("rejudge", function(v){ state.rejudge = v; });
+  byId("t3JudgeSubmit").addEventListener("click", function(){
+    if(!state.rejudge){ needChoice("rejudge"); return; }
+    this.disabled = true;
+    var correct = state.rejudge === "假";
+    var pts = 0, msg = "";
+    if(correct && state.initialCorrect){ pts = 10; msg = "你的判断与证据一致，稳住了！<b>+10 分</b>"; }
+    else if(correct && !state.initialCorrect){ pts = 20; msg = "你根据新证据修正了判断——这是侦探最重要的能力！<b>+20 分</b>"; }
+    else { msg = "再看三条线索：来源、时间和证据都指向什么？结论要跟着证据走。"; }
+    addScore(pts);
+    var fb = byId("t3JudgeFeedback");
+    fb.className = correct ? "feedback good" : "feedback warn";
+    fb.innerHTML = "<b>🔍 复核完成。</b><br>" + msg;
+    fb.hidden = false;
+    byId("actionBlock").hidden = false;
+  });
+
+  bindJudge("action", function(v){ state.action = v; });
+  byId("t3ActionSubmit").addEventListener("click", function(){
+    if(!state.action){ needChoice("action"); return; }
+    this.disabled = true;
+    var fb = byId("t3ActionFeedback");
+    fb.className = "feedback"; showFeedback(fb);
+    if(state.action === "A"){
+      fb.classList.add("bad");
+      fb.innerHTML = "<b>⚠️ 这样转发有风险。</b><br>未经核实就转发，会让谣言扩散得更快。" +
+        "下次记得先停一停、查一查。<br><br><button class='btn btn-primary mt' id='goEnd'>查看结案报告 →</button>";
+    } else if(state.action === "B"){
+      addScore(15);
+      fb.classList.add("good");
+      fb.innerHTML = "<b>👍 先核实，再决定是否分享。</b><br>这是负责任的网络行为！" +
+        "如果能再提醒朋友核实，就更棒了。<br><br><button class='btn btn-primary mt' id='goEnd'>查看结案报告 →</button>";
+    } else {
+      addScore(25);
+      fb.classList.add("good");
+      fb.innerHTML = "<b>🏆 太棒了！</b><br>你不传播未经证实的信息，还提醒朋友去核实——" +
+        "这就是真正的网络小侦探！<br><br><button class='btn btn-primary mt' id='goEnd'>查看结案报告 →</button>";
+    }
+    byId("goEnd").addEventListener("click", function(){ showScreen("screen-end"); });
+  });
+
+  /* ---------- 结案 ---------- */
+  function launchConfetti(){
+    var box = byId("confetti"); box.innerHTML = "";
+    var colors = ["#4C6FFF","#8B5CF6","#FFC857","#20A87C","#FF7BA9"];
+    for(var i=0;i<40;i++){
+      var s = document.createElement("i");
+      s.style.left = (Math.random()*100) + "%";
+      s.style.background = colors[i % colors.length];
+      s.style.animationDelay = (Math.random()*0.7) + "s";
+      s.style.animationDuration = (1.8 + Math.random()*1.4) + "s";
+      s.style.width = (6 + Math.random()*6) + "px";
+      s.style.height = (10 + Math.random()*9) + "px";
+      box.appendChild(s);
+    }
+  }
+  function renderFinal(){
+    var done = progress.completed.filter(Boolean).length;
+    var s = state.score;
+    var title = s < 80 ? "见习侦探" : s < 150 ? "铜徽侦探" : s < 220 ? "银徽侦探" : "金徽神探";
+    var improve = [];
+    if(stats.wrongAnalysis > 0) improve.push("多来源比较");
+    if(stats.wrongJudge > 0) improve.push("综合判断");
+    if(stats.wrongAction > 0) improve.push("负责任传播");
+    if(!improve.length) improve.push("继续保持仔细核实的习惯");
+    var levelNames = ["初级侦探 · 真假消息初判断","线索调查员 · 寻找信息证据","高级侦探 · 复杂信息调查","终极任务 · 负责任的数字公民"];
+    byId("finalLevelCount").textContent = done + "/4";
+    byId("finalScore").textContent = s;
+    byId("finalTitle").textContent = title;
+    byId("finalReport").innerHTML =
+      "<div class='report-block good'><b>四关完成状态：</b><ul>" + levelNames.map(function(n,i){
+        return "<li>第" + (i+1) + "关 " + n + "：已完成 ✓</li>";
+      }).join("") + "</ul></div>" +
+      "<div class='report-block tune'><b>需要改进的信息判断能力：</b>" + improve.join("、") +
+      "<br>答错不扣分太多，重要的是看懂证据、学会方法。</div>" +
+      "<div class='report-block method'><b>本次学到的知识总结：</b>判断消息要看来源是否可信、时间是否过时、证据是否充分；" +
+      "遇到多个来源要比较矛盾与遗漏，区分事实、观点和未经证实的说法；" +
+      "最后不传播未经核实的信息，用权威澄清和举报让谣言停下来。</div>";
+  }
+  var baseShow = showScreen;
+  showScreen = function(id){
+    if(id === "screen-final" && progress.completed.filter(Boolean).length < LEVEL_TOTAL) id = "screen-map";
+    baseShow(id);
+    if(id === "screen-end"){
+      var s = state.score;
+      var title = s < 45 ? "见习侦探" : s < 75 ? "铜徽侦探" : s < 100 ? "银徽侦探" : "金徽神探";
+      byId("endTitle").textContent = title;
+      byId("endScore").textContent = s;
+      byId("endCompare").innerHTML = "<span class='pill'>初判：" + state.initialJudgment + "</span>" +
+        "<span class='arrow'>→</span><span class='pill'>复核：" + state.rejudge + "</span>";
+      completeLevel(1);
+      launchConfetti();
+    }
+    if(id === "screen-l2-result") completeLevel(currentLevel);
+    if(id === "screen-final") renderFinal();
+  };
+
+  /* ---------- 第二关流程 ---------- */
+  function shakeOpts(sel){
+    document.querySelectorAll(sel).forEach(function(b){ b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); });
+  }
+  function showFeedback(el){
+    el.hidden = false;
+    if(typeof el.scrollIntoView === "function"){
+      setTimeout(function(){ try{ el.scrollIntoView({behavior:"smooth",block:"nearest"}); }catch(e){} }, 60);
+    }
+  }
+  byId("toMapBtn").addEventListener("click", function(){ renderMap(); showScreen("screen-map"); });
+  byId("toMap2Btn").addEventListener("click", function(){
+    if(currentLevel === LEVEL_TOTAL) showScreen("screen-final");
+    else { renderMap(); showScreen("screen-map"); }
+  });
+  byId("l2StartBtn").addEventListener("click", function(){ showScreen("screen-l2-clues"); });
+  byId("l2ToAnalysis").addEventListener("click", function(){ if(l2 && l2.clueCount >= 3) showScreen("screen-l2-analysis"); });
+  byId("l2ToJudge").addEventListener("click", function(){ if(l2 && l2.analysisAnswered) showScreen("screen-l2-judge"); });
+
+  byId("l2JudgeSubmit").addEventListener("click", function(){
+    if(!l2.judgment){ shakeOpts("#l2JudgeOpts .opt2"); return; }
+    var pickedCount = Object.keys(l2.evidence).filter(function(k){ return l2.evidence[k]; }).length;
+    if(pickedCount === 0){ shakeOpts("#l2EvidenceOpts .opt2"); return; }
+    var c = l2.case;
+    var ok = l2.judgment === c.correctType;
+    var keyCount = 0;
+    c.clues.forEach(function(cl,i){ if(cl.key && l2.evidence[i]) keyCount++; });
+    l2.judgeAttempt = (l2.judgeAttempt || 0) + 1;
+    var fb = byId("l2JudgeFb");
+    if(!ok && l2.judgeAttempt === 1){
+      stats.wrongJudge++;
+      showFeedback(fb);
+      fb.className = "feedback warn";
+      fb.innerHTML = "<b>再想想，你还有一次机会。</b><br>提示：回到线索卡看关键证据；证据不足时，不必强行判成真或假。";
+      shakeOpts("#l2JudgeOpts .opt2");
+      return;
+    }
+    this.disabled = true;
+    addScore((ok ? 20 : 5) + keyCount*5);
+    showFeedback(fb);
+    fb.className = "feedback " + (ok ? "good" : "warn");
+    fb.innerHTML = "<b>🔍 判断已记录。</b><br>" +
+      (ok ? "判断类型正确，+20 分。" : "更准确的判断是「" + TYPE_LABEL[c.correctType] + "」。+5 分，继续看证据。") +
+      "<br>你选中了 " + keyCount + " 条关键证据，+" + (keyCount*5) + " 分。" +
+      "<br><br><button class='btn btn-primary mt' id='l2ToActionBtn'>进入最后一步：负责任地处理 →</button>";
+    byId("l2ToActionBtn").addEventListener("click", function(){ showScreen("screen-l2-action"); });
+  });
+
+  byId("l2ActionSubmit").addEventListener("click", function(){
+    if(l2.action === null){ shakeOpts("#l2ActionOpts .opt2"); return; }
+    this.disabled = true;
+    var a = l2.actionOpts[l2.action];
+    if(!a.good) stats.wrongAction++;
+    addScore(a.pts);
+    var fb = byId("l2ActionFb");
+    showFeedback(fb);
+    fb.className = "feedback " + (a.good ? "good" : "warn");
+    fb.innerHTML = "<b>处理决定已记录。</b><br>" + a.fb + (a.pts ? " +" + a.pts + " 分。" : " 这次没有加分。") +
+      "<br><br><button class='btn btn-primary mt' id='l2ToResultBtn'>查看任务报告 →</button>";
+    byId("l2ToResultBtn").addEventListener("click", function(){ buildReport(); showScreen("screen-l2-result"); });
+  });
+
+  /* ---------- 重开 ---------- */
+  function restartAll(){
+    state = { score:0, initialJudgment:null, initialCorrect:false, reasons:{},
+      tools:{source:false,time:false,evidence:false}, channels:{}, rejudge:null, action:null };
+    toolCount = 0; channelCount = 0;
+    byId("score").textContent = "0";
+    document.querySelectorAll(".judge,.choice,.qbtn,.reason,.channel").forEach(function(b){
+      b.classList.remove("selected","shake","right","wrong","checked");
+      b.disabled = false;
+    });
+    document.querySelectorAll(".tool").forEach(function(t){
+      t.removeAttribute("data-done"); t.classList.remove("answered");
+      var st = t.querySelector(".tool-status");
+      st.textContent = "待核查"; st.classList.remove("done");
+      t.querySelector(".tool-feedback").hidden = true;
+      t.querySelector(".knowledge").hidden = true;
+    });
+    ["source","time","evidence"].forEach(function(k){
+      var row = byId("note-" + k);
+      row.classList.remove("done");
+      row.innerHTML = "<span class='dot'>?</span>" + neutral[k];
+    });
+    byId("channelResults").innerHTML = "";
+    byId("channelHint").textContent = "还需查看 2 个渠道。";
+    byId("clueCount").textContent = "（0/3）";
+    byId("t2Bonus").hidden = true;
+    byId("t2Next").disabled = true; byId("t2Next").textContent = "完成 3 项核查后继续";
+    byId("t1Feedback").hidden = true;
+    byId("t3JudgeFeedback").hidden = true;
+    byId("t3ActionFeedback").hidden = true;
+    byId("actionBlock").hidden = true;
+    byId("t1Submit").disabled = false;
+    byId("t3JudgeSubmit").disabled = false;
+    byId("t3ActionSubmit").disabled = false;
+    byId("l2JudgeSubmit").disabled = false;
+    byId("l2ActionSubmit").disabled = false;
+    byId("l2JudgeFb").hidden = true;
+    byId("l2ActionFb").hidden = true;
+    currentCase = null; l2 = null;
+    currentLevel = 1;
+    progress = { unlocked:1, completed:[false,false,false,false] };
+    usedCaseIds = [];
+    stats = { wrongAnalysis:0, wrongJudge:0, wrongAction:0 };
+    showScreen("screen-intro");
+  }
+  byId("restartBtn").addEventListener("click", restartAll);
+  byId("l2RestartBtn").addEventListener("click", restartAll);
+  byId("finalRestartBtn").addEventListener("click", restartAll);
+
+  byId("startBtn").addEventListener("click", function(){ renderMap(); showScreen("screen-map"); });
+  renderMap();
+  setProgress(0);
+})();
+</script>
+</body>
+</html>
